@@ -1,10 +1,21 @@
 package com.ruler.ar.ui.ar
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.opengl.Matrix
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,10 +28,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -29,9 +41,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -40,16 +55,20 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,12 +77,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -84,10 +108,40 @@ import com.ruler.ar.domain.model.TrackingQuality
 import com.ruler.ar.ui.theme.RulerAmber
 import com.ruler.ar.ui.theme.RulerCyan
 import com.ruler.ar.ui.theme.RulerEmerald
+import com.ruler.ar.ui.theme.RulerGlassBorder
+import com.ruler.ar.ui.theme.RulerGlassElevated
+import com.ruler.ar.ui.theme.RulerGlassSurface
+import com.ruler.ar.ui.theme.RulerObsidian
 import com.ruler.ar.ui.theme.RulerRed
+import com.ruler.ar.ui.theme.RulerTextPrimary
+import com.ruler.ar.ui.theme.RulerTextSecondary
+import dev.romainguy.kotlin.math.Float3
+import dev.romainguy.kotlin.math.Quaternion
+import dev.romainguy.kotlin.math.cross
+import dev.romainguy.kotlin.math.dot
+import dev.romainguy.kotlin.math.normalize
 import io.github.sceneview.ar.ARScene
+import io.github.sceneview.node.CylinderNode
+import io.github.sceneview.node.Node
+import io.github.sceneview.node.SphereNode
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberMaterialLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 @Composable
 fun ArMeasureScreen(
@@ -95,6 +149,8 @@ fun ArMeasureScreen(
     viewModel: ArMeasureViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -124,6 +180,15 @@ fun ArMeasureScreen(
         }
     }
 
+    // Haptic pulse when snapping activates
+    var previousSnap by remember { mutableStateOf(SnapMode.NONE) }
+    LaunchedEffect(uiState.activeSnapIndicator) {
+        if (uiState.activeSnapIndicator != SnapMode.NONE && previousSnap == SnapMode.NONE) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        previousSnap = uiState.activeSnapIndicator
+    }
+
     if (!hasCameraPermission) {
         PermissionGate(onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) })
         return
@@ -132,6 +197,134 @@ fun ArMeasureScreen(
     var viewportWidth by remember { mutableIntStateOf(1) }
     var viewportHeight by remember { mutableIntStateOf(1) }
     var latestFrame by remember { mutableStateOf<Frame?>(null) }
+
+    // Save Dialog state
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var saveDialogName by remember { mutableStateOf("") }
+    var pendingSnapshotPath by remember { mutableStateOf<String?>(null) }
+
+    // SceneView 2.2.1 Engine & MaterialLoader
+    val engine = rememberEngine()
+    val materialLoader = rememberMaterialLoader(engine)
+
+    val anchorMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            color = RulerAmber,
+            metallic = 0.2f,
+            roughness = 0.35f,
+            reflectance = 0.5f
+        )
+    }
+    val draggingMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            color = RulerEmerald,
+            metallic = 0.2f,
+            roughness = 0.3f,
+            reflectance = 0.6f
+        )
+    }
+    val beamMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            color = RulerCyan,
+            metallic = 0.1f,
+            roughness = 0.35f,
+            reflectance = 0.5f
+        )
+    }
+    val reticleMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            color = RulerCyan,
+            metallic = 0.1f,
+            roughness = 0.3f,
+            reflectance = 0.5f
+        )
+    }
+    val snapReticleMaterial = remember(materialLoader) {
+        materialLoader.createColorInstance(
+            color = RulerEmerald,
+            metallic = 0.1f,
+            roughness = 0.3f,
+            reflectance = 0.6f
+        )
+    }
+
+    // Persistent 3D reticle disc node updated in-place
+    val reticleNode = remember(engine, reticleMaterial) {
+        CylinderNode(
+            engine = engine,
+            radius = 0.018f,
+            height = 0.002f,
+            materialInstance = reticleMaterial
+        ).apply {
+            isVisible = false
+        }
+    }
+
+    val reticleWorldPoint = uiState.reticleWorldPoint
+    val isLevelMode = uiState.mode == MeasurementMode.LEVEL
+    val isSnapped = uiState.activeSnapIndicator != SnapMode.NONE
+    LaunchedEffect(reticleWorldPoint, isLevelMode, isSnapped) {
+        if (reticleWorldPoint != null && !isLevelMode) {
+            reticleNode.position = Float3(reticleWorldPoint.x, reticleWorldPoint.y, reticleWorldPoint.z)
+            reticleNode.materialInstance = if (isSnapped) snapReticleMaterial else reticleMaterial
+            reticleNode.isVisible = true
+        } else {
+            reticleNode.isVisible = false
+        }
+    }
+
+    // 3D SphereNodes for placed anchors + CylinderNodes for measurement beams
+    val measurementNodes = remember(uiState.placedPoints, uiState.mode, engine, materialLoader) {
+        val nodes = mutableListOf<Node>()
+        val pts = uiState.placedPoints
+
+        pts.forEach { pt ->
+            val sphere = SphereNode(
+                engine = engine,
+                radius = 0.012f,
+                materialInstance = anchorMaterial
+            ).apply {
+                name = pt.id
+                position = Float3(pt.x, pt.y, pt.z)
+            }
+            nodes.add(sphere)
+        }
+
+        if (pts.size >= 2) {
+            for (i in 0 until pts.size - 1) {
+                createBeamCylinderNode(
+                    engine = engine,
+                    a = pts[i],
+                    b = pts[i + 1],
+                    material = beamMaterial
+                )?.let(nodes::add)
+            }
+            if (uiState.mode == MeasurementMode.AREA && pts.size >= 3) {
+                createBeamCylinderNode(
+                    engine = engine,
+                    a = pts.last(),
+                    b = pts.first(),
+                    material = beamMaterial
+                )?.let(nodes::add)
+            }
+        }
+        nodes
+    }
+
+    // Update dragged anchor highlight without rebuilding all nodes
+    LaunchedEffect(uiState.draggingPointId, measurementNodes) {
+        measurementNodes.filterIsInstance<SphereNode>().forEach { sphere ->
+            sphere.materialInstance = if (sphere.name == uiState.draggingPointId) {
+                draggingMaterial
+            } else {
+                anchorMaterial
+            }
+        }
+    }
+
+    val childNodes = remember(measurementNodes, reticleNode) {
+        measurementNodes + reticleNode
+    }
 
     Box(
         modifier = Modifier
@@ -143,6 +336,10 @@ fun ArMeasureScreen(
     ) {
         ARScene(
             modifier = Modifier.fillMaxSize(),
+            engine = engine,
+            materialLoader = materialLoader,
+            planeRenderer = true,
+            childNodes = childNodes,
             sessionConfiguration = { session, config ->
                 config.planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
                 config.lightEstimationMode = Config.LightEstimationMode.ENVIRONMENTAL_HDR
@@ -150,6 +347,11 @@ fun ArMeasureScreen(
                     config.depthMode = Config.DepthMode.AUTOMATIC
                 }
                 config.focusMode = Config.FocusMode.AUTO
+            },
+            onSessionFailed = { exception ->
+                viewModel.onArSessionFailed(
+                    exception.localizedMessage ?: "ARCore session failed to start."
+                )
             },
             onSessionUpdated = { session, frame ->
                 latestFrame = frame
@@ -207,7 +409,10 @@ fun ArMeasureScreen(
             uiState = uiState,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
-            onStartDrag = { id -> viewModel.startDraggingPoint(id) },
+            onStartDrag = { id ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.startDraggingPoint(id)
+            },
             onDrag = { screenX, screenY ->
                 val frame = latestFrame ?: return@MeasurementOverlayCanvas
                 val hit = frame.hitTest(screenX, screenY).firstOrNull {
@@ -232,26 +437,59 @@ fun ArMeasureScreen(
             )
         }
 
-        // Top HUD Bar
-        TopHudBar(
-            uiState = uiState,
-            onToggleUnit = viewModel::toggleUnitSystem,
-            onCycleSnap = viewModel::cycleSnapMode,
-            onOpenHistory = onOpenHistory,
+        // Top HUD Bar + AR Error Banner
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            TopHudBar(
+                uiState = uiState,
+                onToggleUnit = viewModel::toggleUnitSystem,
+                onCycleSnap = viewModel::cycleSnapMode,
+                onOpenHistory = onOpenHistory
+            )
+
+            uiState.arErrorMessage?.let { errorMsg ->
+                Spacer(modifier = Modifier.height(8.dp))
+                ArErrorBanner(
+                    message = errorMsg,
+                    onDismiss = viewModel::dismissArError
+                )
+            }
+        }
 
         // Bottom Controls & Mode Selector
         BottomControlDeck(
             uiState = uiState,
             onSelectMode = viewModel::selectMode,
-            onAddPoint = viewModel::addPointAtReticle,
+            onAddPoint = {
+                if (uiState.reticleWorldPoint != null) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                viewModel.addPointAtReticle()
+            },
             onUndo = viewModel::undoLastPoint,
             onClear = viewModel::clearPoints,
-            onSave = { viewModel.saveCurrentSession() },
+            onSave = {
+                if (uiState.placedPoints.isEmpty() && uiState.mode != MeasurementMode.LEVEL) {
+                    viewModel.saveCurrentSession()
+                } else {
+                    val timestamp = SimpleDateFormat("MMM dd HH:mm", Locale.US).format(Date())
+                    saveDialogName = "${uiState.mode.label} $timestamp"
+                    captureWindowSnapshot(
+                        context = context,
+                        width = viewportWidth,
+                        height = viewportHeight,
+                        scope = coroutineScope
+                    ) { path ->
+                        pendingSnapshotPath = path
+                        showSaveDialog = true
+                    }
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -262,8 +500,133 @@ fun ArMeasureScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 110.dp)
+                .padding(top = 116.dp)
         )
+    }
+
+    if (showSaveDialog) {
+        SaveMeasurementDialog(
+            name = saveDialogName,
+            onNameChange = { saveDialogName = it },
+            onDismiss = {
+                pendingSnapshotPath?.let { runCatching { File(it).delete() } }
+                pendingSnapshotPath = null
+                showSaveDialog = false
+            },
+            onConfirm = {
+                viewModel.saveCurrentSession(
+                    customName = saveDialogName,
+                    snapshotPath = pendingSnapshotPath
+                )
+                pendingSnapshotPath = null
+                showSaveDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun SaveMeasurementDialog(
+    name: String,
+    onNameChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = RulerGlassSurface,
+        titleContentColor = RulerTextPrimary,
+        textContentColor = RulerTextSecondary,
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                text = "Save Measurement",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = "Name this measurement to save it with an annotated AR snapshot.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RulerTextSecondary
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    singleLine = true,
+                    label = { Text("Measurement Name") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = RulerCyan,
+                        unfocusedBorderColor = RulerGlassBorder,
+                        focusedLabelColor = RulerCyan,
+                        unfocusedLabelColor = RulerTextSecondary,
+                        focusedTextColor = RulerTextPrimary,
+                        unfocusedTextColor = RulerTextPrimary,
+                        cursorColor = RulerCyan
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = RulerEmerald,
+                    contentColor = RulerObsidian
+                )
+            ) {
+                Text("Save", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = RulerTextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+private fun ArErrorBanner(
+    message: String,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = RulerGlassSurface.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, RulerRed.copy(alpha = 0.65f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ErrorOutline,
+                contentDescription = "AR Error",
+                tint = RulerRed,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = message,
+                color = RulerTextPrimary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Dismiss AR Error",
+                    tint = RulerTextSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }
 
@@ -272,27 +635,40 @@ private fun PermissionGate(onRequestPermission: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(RulerObsidian),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = RulerGlassSurface,
+            border = BorderStroke(1.dp, RulerGlassBorder),
             modifier = Modifier.padding(24.dp)
         ) {
-            Text(
-                text = "Camera Permission Required",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Ruler AR uses your camera and ARCore depth sensors to measure surfaces and align levels.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.LightGray
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onRequestPermission) {
-                Text("Grant Camera Access")
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(24.dp)
+            ) {
+                Text(
+                    text = "Camera Permission Required",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = RulerTextPrimary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Ruler AR uses your camera and ARCore depth sensors to measure surfaces and align levels.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RulerTextSecondary
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onRequestPermission,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = RulerCyan,
+                        contentColor = RulerObsidian
+                    )
+                ) {
+                    Text("Grant Camera Access", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -312,7 +688,6 @@ private fun TopHudBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tracking quality pill
             val badgeColor = when (uiState.trackingQuality) {
                 TrackingQuality.DEPTH_SUPPORTED, TrackingQuality.GOOD -> RulerEmerald
                 TrackingQuality.PLANE_ONLY -> RulerCyan
@@ -335,13 +710,14 @@ private fun TopHudBar(
                 )
                 Surface(
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.6f)
+                    color = RulerGlassSurface.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, RulerGlassBorder)
                 ) {
                     IconButton(onClick = onOpenHistory, modifier = Modifier.size(38.dp)) {
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = "Saved Measurements",
-                            tint = Color.White,
+                            tint = RulerTextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -353,25 +729,27 @@ private fun TopHudBar(
 
         // Primary Measurement Headline Card
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color.Black.copy(alpha = 0.68f)
+            shape = RoundedCornerShape(18.dp),
+            color = RulerGlassSurface.copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, RulerGlassBorder)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = uiState.primaryHeadline,
-                    color = Color.White,
+                    color = RulerTextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (uiState.activeSnapIndicator != SnapMode.NONE) {
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Snapped: ${uiState.activeSnapIndicator.label}",
                         color = RulerEmerald,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -387,7 +765,8 @@ private fun HudPill(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.Black.copy(alpha = 0.62f),
+        color = RulerGlassSurface.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, RulerGlassBorder),
         modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     ) {
         Row(
@@ -403,7 +782,7 @@ private fun HudPill(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
-            Text(text = text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = text, color = RulerTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -464,7 +843,7 @@ private fun MeasurementOverlayCanvas(
                     color = RulerCyan,
                     start = Offset(a.screenX, a.screenY),
                     end = Offset(b.screenX, b.screenY),
-                    strokeWidth = 6f
+                    strokeWidth = 5f
                 )
             }
             if (uiState.mode == MeasurementMode.AREA && projected.size >= 3) {
@@ -472,7 +851,7 @@ private fun MeasurementOverlayCanvas(
                     color = RulerCyan,
                     start = Offset(projected.last().screenX, projected.last().screenY),
                     end = Offset(projected.first().screenX, projected.first().screenY),
-                    strokeWidth = 6f
+                    strokeWidth = 5f
                 )
             }
 
@@ -545,24 +924,27 @@ private fun MeasurementOverlayCanvas(
 
 @Composable
 private fun SegmentLabel(text: String, x: Float, y: Float) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
+    var labelSize by remember { mutableStateOf(IntSize.Zero) }
+    Box(modifier = Modifier.fillMaxSize()) {
         Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color.Black.copy(alpha = 0.72f),
-            modifier = Modifier.padding(
-                start = (x / 3f).coerceAtLeast(0f).dp,
-                top = (y / 3f).coerceAtLeast(0f).dp
-            )
+            shape = RoundedCornerShape(10.dp),
+            color = RulerGlassSurface.copy(alpha = 0.86f),
+            border = BorderStroke(1.dp, RulerGlassBorder),
+            modifier = Modifier
+                .onSizeChanged { labelSize = it }
+                .offset {
+                    IntOffset(
+                        x = (x - labelSize.width / 2f).roundToInt(),
+                        y = (y - labelSize.height / 2f).roundToInt()
+                    )
+                }
         ) {
             Text(
                 text = text,
-                color = Color.White,
+                color = RulerTextPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
             )
         }
     }
@@ -577,52 +959,152 @@ private fun ArLevelOverlay(
     isPlumb: Boolean
 ) {
     val activeColor = if (isLevel || isPlumb) RulerEmerald else RulerAmber
+    val smoothRoll by animateFloatAsState(
+        targetValue = rollDegrees,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "levelRoll"
+    )
+    val smoothPitch by animateFloatAsState(
+        targetValue = pitchDegrees,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "levelPitch"
+    )
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(220.dp)) {
+        Canvas(modifier = Modifier.size(236.dp)) {
             val center = Offset(size.width / 2f, size.height / 2f)
+            val outerRadius = size.minDimension / 2f
+
+            // Subtle glass backdrop ring
             drawCircle(
-                color = activeColor.copy(alpha = 0.85f),
-                radius = size.minDimension / 2f,
+                color = RulerObsidian.copy(alpha = 0.35f),
+                radius = outerRadius,
+                center = center
+            )
+
+            // Outer precision ring
+            drawCircle(
+                color = activeColor.copy(alpha = 0.88f),
+                radius = outerRadius,
+                center = center,
                 style = Stroke(width = 4f)
             )
-            rotate(degrees = -rollDegrees, pivot = center) {
+
+            // Degree tick marks every 15°, longer cardinal ticks at 0/90/180/270°
+            for (deg in 0 until 360 step 15) {
+                val isCardinal = deg % 90 == 0
+                val isMajor = deg % 45 == 0
+                val tickLength = when {
+                    isCardinal -> 18f
+                    isMajor -> 12f
+                    else -> 7f
+                }
+                val rad = deg * (PI / 180.0)
+                val cosA = cos(rad).toFloat()
+                val sinA = sin(rad).toFloat()
+                val startR = outerRadius - tickLength
+                val endR = outerRadius - 2f
                 drawLine(
-                    color = activeColor,
-                    start = Offset(16f, center.y),
-                    end = Offset(size.width - 16f, center.y),
-                    strokeWidth = 5f
+                    color = if (isCardinal) RulerCyan.copy(alpha = 0.9f) else RulerTextSecondary.copy(alpha = 0.55f),
+                    start = Offset(center.x + startR * cosA, center.y + startR * sinA),
+                    end = Offset(center.x + endR * cosA, center.y + endR * sinA),
+                    strokeWidth = if (isCardinal) 3.5f else 2f,
+                    cap = StrokeCap.Round
                 )
             }
-            // Bubble offset by pitch
-            val offsetY = (pitchDegrees.coerceIn(-45f, 45f) / 45f) * (size.minDimension / 3f)
+
+            // Center target crosshair ring
+            drawCircle(
+                color = RulerGlassBorder,
+                radius = 22f,
+                center = center,
+                style = Stroke(width = 2.5f)
+            )
+
+            // Animated horizon bar
+            rotate(degrees = -smoothRoll, pivot = center) {
+                drawLine(
+                    color = activeColor,
+                    start = Offset(24f, center.y),
+                    end = Offset(size.width - 24f, center.y),
+                    strokeWidth = 5f,
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // Animated pitch bubble
+            val offsetY = (smoothPitch.coerceIn(-45f, 45f) / 45f) * (size.minDimension / 3f)
             drawCircle(
                 color = activeColor,
-                radius = 14f,
+                radius = 13f,
+                center = Offset(center.x, center.y + offsetY)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.85f),
+                radius = 5f,
                 center = Offset(center.x, center.y + offsetY)
             )
         }
 
-        if (planeSlopeDegrees != null) {
+        // Level / Plumb Status Badge + Plane Slope Readout
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(top = 285.dp)
+        ) {
+            val statusLabel = when {
+                isLevel -> "LEVEL"
+                isPlumb -> "PLUMB"
+                else -> "ALIGNING"
+            }
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.Black.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(top = 260.dp)
+                shape = RoundedCornerShape(14.dp),
+                color = RulerGlassSurface.copy(alpha = 0.86f),
+                border = BorderStroke(1.dp, activeColor.copy(alpha = 0.7f))
             ) {
-                val slopeText = if (abs(planeSlopeDegrees) < 1.5f) {
-                    "Surface: Level (${String.format(java.util.Locale.US, "%.1f°", planeSlopeDegrees)})"
-                } else if (abs(planeSlopeDegrees - 90f) < 1.5f) {
-                    "Wall: Plumb (${String.format(java.util.Locale.US, "%.1f°", planeSlopeDegrees)})"
-                } else {
-                    "Plane Slope: ${String.format(java.util.Locale.US, "%.1f°", planeSlopeDegrees)}"
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(activeColor)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = statusLabel,
+                        color = activeColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
                 }
-                Text(
-                    text = slopeText,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+            }
+
+            if (planeSlopeDegrees != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = RulerGlassSurface.copy(alpha = 0.82f),
+                    border = BorderStroke(1.dp, RulerGlassBorder)
+                ) {
+                    val slopeText = if (abs(planeSlopeDegrees) < 1.5f) {
+                        "Surface: Level (${String.format(Locale.US, "%.1f°", planeSlopeDegrees)})"
+                    } else if (abs(planeSlopeDegrees - 90f) < 1.5f) {
+                        "Wall: Plumb (${String.format(Locale.US, "%.1f°", planeSlopeDegrees)})"
+                    } else {
+                        "Plane Slope: ${String.format(Locale.US, "%.1f°", planeSlopeDegrees)}"
+                    }
+                    Text(
+                        text = slopeText,
+                        color = RulerTextPrimary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
     }
@@ -652,12 +1134,24 @@ private fun BottomControlDeck(
                 FilterChip(
                     selected = selected,
                     onClick = { onSelectMode(mode) },
-                    label = { Text(mode.label, fontSize = 12.sp) },
+                    label = {
+                        Text(
+                            text = mode.label,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        )
+                    },
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = RulerGlassBorder,
+                        selectedBorderColor = RulerCyan
+                    ),
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Black.copy(alpha = 0.6f),
-                        labelColor = Color.White,
+                        containerColor = RulerGlassSurface.copy(alpha = 0.78f),
+                        labelColor = RulerTextPrimary,
                         selectedContainerColor = RulerCyan,
-                        selectedLabelColor = Color.Black
+                        selectedLabelColor = RulerObsidian
                     )
                 )
             }
@@ -665,53 +1159,172 @@ private fun BottomControlDeck(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Action Buttons
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+        // Glassmorphic Action Deck
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = RulerGlassSurface.copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, RulerGlassBorder),
+            modifier = Modifier.padding(horizontal = 20.dp)
         ) {
-            Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.65f)) {
-                IconButton(onClick = onUndo, enabled = uiState.placedPoints.isNotEmpty()) {
-                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", tint = Color.White)
-                }
-            }
-
-            Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.65f)) {
-                IconButton(onClick = onClear, enabled = uiState.placedPoints.isNotEmpty()) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "Clear", tint = Color.White)
-                }
-            }
-
-            if (uiState.mode != MeasurementMode.LEVEL) {
-                FloatingActionButton(
-                    onClick = onAddPoint,
-                    containerColor = if (uiState.reticleWorldPoint != null) RulerCyan else Color.Gray,
-                    contentColor = Color.Black,
-                    shape = CircleShape
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = RulerGlassElevated.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, RulerGlassBorder)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Point", modifier = Modifier.size(28.dp))
+                    IconButton(onClick = onUndo, enabled = uiState.placedPoints.isNotEmpty()) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Undo,
+                            contentDescription = "Undo",
+                            tint = if (uiState.placedPoints.isNotEmpty()) RulerTextPrimary else RulerTextSecondary.copy(alpha = 0.4f)
+                        )
+                    }
                 }
-            } else {
-                Button(
-                    onClick = onSave,
-                    colors = ButtonDefaults.buttonColors(containerColor = RulerEmerald, contentColor = Color.Black)
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = "Save Level")
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Log Reading")
-                }
-            }
 
-            Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.65f)) {
-                IconButton(onClick = onSave) {
-                    Icon(Icons.Default.Save, contentDescription = "Save Measurement", tint = RulerEmerald)
+                Surface(
+                    shape = CircleShape,
+                    color = RulerGlassElevated.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, RulerGlassBorder)
+                ) {
+                    IconButton(onClick = onClear, enabled = uiState.placedPoints.isNotEmpty()) {
+                        Icon(
+                            Icons.Default.DeleteOutline,
+                            contentDescription = "Clear",
+                            tint = if (uiState.placedPoints.isNotEmpty()) RulerTextPrimary else RulerTextSecondary.copy(alpha = 0.4f)
+                        )
+                    }
+                }
+
+                if (uiState.mode != MeasurementMode.LEVEL) {
+                    FloatingActionButton(
+                        onClick = onAddPoint,
+                        containerColor = if (uiState.reticleWorldPoint != null) RulerCyan else RulerGlassElevated,
+                        contentColor = if (uiState.reticleWorldPoint != null) RulerObsidian else RulerTextSecondary,
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Point", modifier = Modifier.size(28.dp))
+                    }
+                } else {
+                    Button(
+                        onClick = onSave,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RulerEmerald,
+                            contentColor = RulerObsidian
+                        )
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = "Save Level")
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Log Reading", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = RulerGlassElevated.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, RulerGlassBorder)
+                ) {
+                    IconButton(onClick = onSave) {
+                        Icon(Icons.Default.Save, contentDescription = "Save Measurement", tint = RulerEmerald)
+                    }
                 }
             }
         }
     }
+}
+
+private fun createBeamCylinderNode(
+    engine: com.google.android.filament.Engine,
+    a: Point3D,
+    b: Point3D,
+    material: com.google.android.filament.MaterialInstance
+): CylinderNode? {
+    val dx = b.x - a.x
+    val dy = b.y - a.y
+    val dz = b.z - a.z
+    val length = sqrt(dx * dx + dy * dy + dz * dz)
+    if (length < 0.0005f) return null
+
+    val midpoint = Float3((a.x + b.x) / 2f, (a.y + b.y) / 2f, (a.z + b.z) / 2f)
+    val dir = normalize(Float3(dx, dy, dz))
+    val up = Float3(0f, 1f, 0f)
+    val d = dot(up, dir)
+    val orientation = when {
+        d > 0.9999f -> Quaternion()
+        d < -0.9999f -> Quaternion(1f, 0f, 0f, 0f)
+        else -> {
+            val axis = cross(up, dir)
+            normalize(Quaternion(axis.x, axis.y, axis.z, 1f + d))
+        }
+    }
+
+    return CylinderNode(
+        engine = engine,
+        radius = 0.004f,
+        height = length,
+        materialInstance = material
+    ).apply {
+        position = midpoint
+        quaternion = orientation
+    }
+}
+
+private fun captureWindowSnapshot(
+    context: Context,
+    width: Int,
+    height: Int,
+    scope: CoroutineScope,
+    onCaptured: (String?) -> Unit
+) {
+    val window = context.findActivity()?.window
+    if (window == null || width <= 0 || height <= 0) {
+        onCaptured(null)
+        return
+    }
+
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    try {
+        PixelCopy.request(
+            window,
+            bitmap,
+            { copyResult ->
+                if (copyResult == PixelCopy.SUCCESS) {
+                    scope.launch(Dispatchers.IO) {
+                        val path = runCatching {
+                            val dir = File(context.filesDir, "snapshots").apply { mkdirs() }
+                            val file = File(dir, "measure_${System.currentTimeMillis()}.png")
+                            FileOutputStream(file).use { out ->
+                                bitmap.compress(Bitmap.CompressFormat.PNG, 92, out)
+                            }
+                            file.absolutePath
+                        }.getOrNull()
+                        bitmap.recycle()
+                        withContext(Dispatchers.Main) {
+                            onCaptured(path)
+                        }
+                    }
+                } else {
+                    bitmap.recycle()
+                    onCaptured(null)
+                }
+            },
+            Handler(Looper.getMainLooper())
+        )
+    } catch (_: IllegalArgumentException) {
+        bitmap.recycle()
+        onCaptured(null)
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 private fun projectPointsToScreen(

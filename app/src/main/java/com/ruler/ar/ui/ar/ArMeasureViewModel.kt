@@ -42,7 +42,8 @@ data class ArMeasureUiState(
     val activeSnapIndicator: SnapMode = SnapMode.NONE,
     val draggingPointId: String? = null,
     val levelReading: LevelReading = LevelReading(),
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val arErrorMessage: String? = null
 ) {
     val segments: List<MeasurementSegment>
         get() {
@@ -287,5 +288,18 @@ class ArMeasureViewModel @Inject constructor(
 
     fun clearStatusMessage() {
         _uiState.update { it.copy(statusMessage = null) }
+    }
+
+    fun onArSessionFailed(message: String) {
+        _uiState.update {
+            it.copy(
+                trackingQuality = TrackingQuality.UNAVAILABLE,
+                arErrorMessage = message
+            )
+        }
+    }
+
+    fun dismissArError() {
+        _uiState.update { it.copy(arErrorMessage = null) }
     }
 }
