@@ -114,6 +114,8 @@ import com.ruler.ar.ui.theme.RulerGlassBorder
 import com.ruler.ar.ui.theme.RulerGlassElevated
 import com.ruler.ar.ui.theme.RulerGlassSurface
 import com.ruler.ar.ui.theme.RulerObsidian
+import com.ruler.ar.ui.theme.RulerOrange
+import com.ruler.ar.ui.theme.RulerOrangeGlow
 import com.ruler.ar.ui.theme.RulerRed
 import com.ruler.ar.ui.theme.RulerTextPrimary
 import com.ruler.ar.ui.theme.RulerTextSecondary
@@ -256,7 +258,7 @@ fun ArMeasureScreen(
     }
     val beamMaterial = remember(materialLoader) {
         materialLoader.createColorInstance(
-            color = RulerCyan,
+            color = RulerOrange,
             metallic = 0.1f,
             roughness = 0.35f,
             reflectance = 0.5f
@@ -871,23 +873,32 @@ private fun MeasurementOverlayCanvas(
                 drawPath(path = path, color = RulerCyan.copy(alpha = 0.22f))
             }
 
-            // Segments between placed points
+            // Segments between placed points (vivid orange measurement line)
             for (i in 0 until projected.size - 1) {
                 val a = projected[i]
                 val b = projected[i + 1]
                 drawLine(
-                    color = RulerCyan,
+                    color = RulerOrangeGlow,
                     start = Offset(a.screenX, a.screenY),
                     end = Offset(b.screenX, b.screenY),
-                    strokeWidth = 5f
+                    strokeWidth = 16f,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = RulerOrange,
+                    start = Offset(a.screenX, a.screenY),
+                    end = Offset(b.screenX, b.screenY),
+                    strokeWidth = 7f,
+                    cap = StrokeCap.Round
                 )
             }
             if (uiState.mode == MeasurementMode.AREA && projected.size >= 3) {
                 drawLine(
-                    color = RulerCyan,
+                    color = RulerOrange,
                     start = Offset(projected.last().screenX, projected.last().screenY),
                     end = Offset(projected.first().screenX, projected.first().screenY),
-                    strokeWidth = 5f
+                    strokeWidth = 7f,
+                    cap = StrokeCap.Round
                 )
             }
 

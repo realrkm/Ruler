@@ -21,6 +21,8 @@ val RulerGlassElevated = Color(0xFF24324A)
 val RulerCyan = Color(0xFF38BDF8)
 val RulerEmerald = Color(0xFF10B981)
 val RulerAmber = Color(0xFFF59E0B)
+val RulerOrange = Color(0xFFFF6D00)
+val RulerOrangeGlow = Color(0x55FF6D00)
 val RulerRed = Color(0xFFEF4444)
 
 // Subtle Borders, Highlights & Glows

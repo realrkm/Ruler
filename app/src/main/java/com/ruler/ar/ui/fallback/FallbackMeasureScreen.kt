@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -79,6 +84,8 @@ import com.ruler.ar.ui.theme.RulerCyan
 import com.ruler.ar.ui.theme.RulerEmerald
 import com.ruler.ar.ui.theme.RulerGlassBorder
 import com.ruler.ar.ui.theme.RulerGlassSurface
+import com.ruler.ar.ui.theme.RulerOrange
+import com.ruler.ar.ui.theme.RulerOrangeGlow
 import com.ruler.ar.ui.theme.RulerTextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -122,6 +129,8 @@ fun FallbackMeasureScreen(
     var cameraHeightMeters by remember { mutableFloatStateOf(1.45f) }
     var lockedDistanceMeters by remember { mutableStateOf<Float?>(null) }
     var lockedHeightMeters by remember { mutableStateOf<Float?>(null) }
+    var trigLineStart by remember { mutableStateOf<Offset?>(null) }
+    var trigLineEnd by remember { mutableStateOf<Offset?>(null) }
 
     // 2D Reference mode state
     var selectedPreset by remember { mutableStateOf(ReferencePreset.CREDIT_CARD) }
@@ -153,49 +162,178 @@ fun FallbackMeasureScreen(
         // Interactive 2D Overlay
         when (fallbackMode) {
             FallbackMode.TRIG_HEIGHT -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.size(64.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    trigLineStart = start
+                                    trigLineEnd = start
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    trigLineEnd = change.position
+                                }
+                            )
+                        }
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
                         val c = Offset(size.width / 2f, size.height / 2f)
                         drawCircle(RulerCyan, radius = 24f, center = c, style = Stroke(3f))
                         drawLine(RulerCyan, Offset(c.x - 32f, c.y), Offset(c.x + 32f, c.y), 2.5f)
                         drawLine(RulerCyan, Offset(c.x, c.y - 32f), Offset(c.x, c.y + 32f), 2.5f)
+
+                        val start = trigLineStart
+                        val end = trigLineEnd
+                        if (start != null && end != null) {
+                            drawLine(
+                                color = RulerOrangeGlow,
+                                start = start,
+                                end = end,
+                                strokeWidth = 18f,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = RulerOrange,
+                                start = start,
+                                end = end,
+                                strokeWidth = 8f,
+                                cap = StrokeCap.Round
+                            )
+                            drawCircle(RulerOrange, radius = 14f, center = start)
+                            drawCircle(Color.White, radius = 6f, center = start)
+                            drawCircle(RulerOrange, radius = 14f, center = end)
+                            drawCircle(Color.White, radius = 6f, center = end)
+                        }
+                    }
+
+                    val start = trigLineStart
+                    val end = trigLineEnd
+                    if (start != null && end != null) {
+                        val midX = (start.x + end.x) / 2f
+                        val midY = (start.y + end.y) / 2f
+                        val label = buildString {
+                            val d = lockedDistanceMeters ?: liveGroundDist
+                            val h = lockedHeightMeters ?: liveHeight
+                            if (h != null) append("H: ${UnitFormatter.formatLength(h, unitSystem)}")
+                            else if (d != null) append("Dist: ${UnitFormatter.formatLength(d, unitSystem)}")
+                            else append("Drawn Line")
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = RulerGlassSurface,
+                            border = BorderStroke(1.dp, RulerOrange),
+                            modifier = Modifier.offset {
+                                IntOffset((midX - 60f).roundToInt(), (midY - 36f).roundToInt())
+                            }
+                        ) {
+                            Text(
+                                text = label,
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
 
             FallbackMode.REF_2D -> {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(metersPerPixel, refPoints.size) {
-                            detectTapGestures { offset ->
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (refPoints.size < 2) {
-                                    refPoints.add(offset)
-                                } else {
-                                    measurePoints.add(offset)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(metersPerPixel, refPoints.size) {
+                                detectTapGestures { offset ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (refPoints.size < 2) {
+                                        refPoints.add(offset)
+                                    } else {
+                                        measurePoints.add(offset)
+                                    }
                                 }
                             }
+                            .pointerInput(metersPerPixel, refPoints.size) {
+                                detectDragGestures(
+                                    onDragStart = { start ->
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        if (refPoints.size < 2) {
+                                            refPoints.clear()
+                                            refPoints.add(start)
+                                            refPoints.add(start)
+                                        } else {
+                                            measurePoints.add(start)
+                                            measurePoints.add(start)
+                                        }
+                                    },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        if (refPoints.size == 2 && measurePoints.isEmpty()) {
+                                            refPoints[1] = change.position
+                                        } else if (measurePoints.isNotEmpty()) {
+                                            measurePoints[measurePoints.lastIndex] = change.position
+                                        }
+                                    }
+                                )
+                            }
+                    ) {
+                        if (refPoints.size == 2) {
+                            drawLine(RulerAmber, refPoints[0], refPoints[1], strokeWidth = 5f, cap = StrokeCap.Round)
                         }
-                ) {
-                    if (refPoints.size == 2) {
-                        drawLine(RulerAmber, refPoints[0], refPoints[1], strokeWidth = 5f, cap = StrokeCap.Round)
-                    }
-                    refPoints.forEach { pt ->
-                        drawCircle(RulerAmber, radius = 12f, center = pt)
+                        refPoints.forEach { pt ->
+                            drawCircle(RulerAmber, radius = 12f, center = pt)
+                        }
+
+                        for (i in 0 until measurePoints.size - 1) {
+                            drawLine(
+                                color = RulerOrangeGlow,
+                                start = measurePoints[i],
+                                end = measurePoints[i + 1],
+                                strokeWidth = 18f,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = RulerOrange,
+                                start = measurePoints[i],
+                                end = measurePoints[i + 1],
+                                strokeWidth = 8f,
+                                cap = StrokeCap.Round
+                            )
+                        }
+                        measurePoints.forEach { pt ->
+                            drawCircle(RulerOrange, radius = 13f, center = pt)
+                            drawCircle(Color.White, radius = 5f, center = pt)
+                        }
                     }
 
-                    for (i in 0 until measurePoints.size - 1) {
-                        drawLine(
-                            RulerCyan,
-                            measurePoints[i],
-                            measurePoints[i + 1],
-                            strokeWidth = 6f,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    measurePoints.forEach { pt ->
-                        drawCircle(RulerEmerald, radius = 12f, center = pt)
+                    val mpp = metersPerPixel
+                    if (mpp != null && measurePoints.size >= 2) {
+                        for (i in 0 until measurePoints.size - 1) {
+                            val p1 = measurePoints[i]
+                            val p2 = measurePoints[i + 1]
+                            val dist = TrigCalculator.distance2DMeters(p1.x, p1.y, p2.x, p2.y, mpp)
+                            val midX = (p1.x + p2.x) / 2f
+                            val midY = (p1.y + p2.y) / 2f
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = RulerGlassSurface,
+                                border = BorderStroke(1.dp, RulerOrange),
+                                modifier = Modifier.offset {
+                                    IntOffset((midX - 45f).roundToInt(), (midY - 30f).roundToInt())
+                                }
+                            ) {
+                                Text(
+                                    text = UnitFormatter.formatLength(dist, unitSystem),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
