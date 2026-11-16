@@ -66,6 +66,7 @@ data class MeasurementSession(
 data class LevelReading(
     val pitchDegrees: Float = 0f,
     val rollDegrees: Float = 0f,
+    val cameraElevationDegrees: Float = 0f,
     val planeSlopeDegrees: Float? = null,
     val isLevel: Boolean = false,
     val isPlumb: Boolean = false

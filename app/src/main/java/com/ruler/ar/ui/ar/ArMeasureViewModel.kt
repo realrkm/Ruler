@@ -139,6 +139,7 @@ class ArMeasureViewModel @Inject constructor(
                         levelReading = state.levelReading.copy(
                             pitchDegrees = imu.pitchDegrees,
                             rollDegrees = imu.rollDegrees,
+                            cameraElevationDegrees = imu.cameraElevationDegrees,
                             isLevel = isLevel,
                             isPlumb = isPlumb
                         )
@@ -301,5 +302,38 @@ class ArMeasureViewModel @Inject constructor(
 
     fun dismissArError() {
         _uiState.update { it.copy(arErrorMessage = null) }
+    }
+
+    fun saveFallbackSession(
+        name: String,
+        mode: MeasurementMode,
+        points: List<Point3D>,
+        totalLengthMeters: Float = 0f,
+        areaSqMeters: Float = 0f,
+        heightMeters: Float = 0f
+    ) {
+        val segments = if (points.size >= 2) {
+            (0 until points.size - 1).map { i ->
+                MeasurementSegment(
+                    start = points[i],
+                    end = points[i + 1],
+                    lengthMeters = GeometryCalculator.distance(points[i], points[i + 1])
+                )
+            }
+        } else emptyList()
+
+        val session = MeasurementSession(
+            name = name,
+            mode = mode,
+            points = points,
+            segments = segments,
+            totalLengthMeters = totalLengthMeters,
+            areaSqMeters = areaSqMeters,
+            heightMeters = heightMeters
+        )
+        viewModelScope.launch {
+            repository.saveSession(session)
+            _uiState.update { it.copy(statusMessage = "Saved \"$name\"") }
+        }
     }
 }

@@ -15,7 +15,8 @@ import kotlin.math.abs
 
 data class ImuOrientation(
     val pitchDegrees: Float,
-    val rollDegrees: Float
+    val rollDegrees: Float,
+    val cameraElevationDegrees: Float = 0f
 )
 
 /**
@@ -41,6 +42,7 @@ class ImuLevelMonitor @Inject constructor(
         val orientationAngles = FloatArray(3)
         var smoothedPitch = 0f
         var smoothedRoll = 0f
+        var smoothedElevation = 0f
         val alpha = 0.2f
 
         val listener = object : SensorEventListener {
@@ -49,15 +51,19 @@ class ImuLevelMonitor @Inject constructor(
                 SensorManager.getOrientation(rotationMatrix, orientationAngles)
                 val rawPitch = Math.toDegrees(orientationAngles[1].toDouble()).toFloat()
                 val rawRoll = Math.toDegrees(orientationAngles[2].toDouble()).toFloat()
+                // Camera looks along -Z in device coordinates; world Z component of -Z is -rotationMatrix[8]
+                val rawElevation = Math.toDegrees(kotlin.math.asin((-rotationMatrix[8]).toDouble().coerceIn(-1.0, 1.0))).toFloat()
 
                 smoothedPitch = smoothedPitch + alpha * (rawPitch - smoothedPitch)
                 smoothedRoll = smoothedRoll + alpha * (rawRoll - smoothedRoll)
+                smoothedElevation = smoothedElevation + alpha * (rawElevation - smoothedElevation)
 
-                if (!smoothedPitch.isNaN() && !smoothedRoll.isNaN()) {
+                if (!smoothedPitch.isNaN() && !smoothedRoll.isNaN() && !smoothedElevation.isNaN()) {
                     trySend(
                         ImuOrientation(
                             pitchDegrees = smoothedPitch,
-                            rollDegrees = smoothedRoll
+                            rollDegrees = smoothedRoll,
+                            cameraElevationDegrees = smoothedElevation
                         )
                     )
                 }

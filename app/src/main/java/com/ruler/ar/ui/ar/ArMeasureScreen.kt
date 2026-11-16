@@ -93,12 +93,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
 import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.Plane
 import com.google.ar.core.Point
 import com.google.ar.core.TrackingState
+import com.ruler.ar.ui.fallback.FallbackMeasureScreen
 import com.ruler.ar.domain.format.UnitFormatter
 import com.ruler.ar.domain.math.GeometryCalculator
 import com.ruler.ar.domain.model.MeasurementMode
@@ -191,6 +193,35 @@ fun ArMeasureScreen(
 
     if (!hasCameraPermission) {
         PermissionGate(onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) })
+        return
+    }
+
+    var arSupported by remember { mutableStateOf(true) }
+    var useFallbackMode by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        var availability = ArCoreApk.getInstance().checkAvailability(context)
+        if (availability.isTransient) {
+            kotlinx.coroutines.delay(250)
+            availability = ArCoreApk.getInstance().checkAvailability(context)
+        }
+        val supported = availability.isSupported
+        arSupported = supported
+        if (!supported) {
+            useFallbackMode = true
+        }
+    }
+
+    if (useFallbackMode) {
+        FallbackMeasureScreen(
+            unitSystem = uiState.unitSystem,
+            levelReading = uiState.levelReading,
+            arAvailableForRetry = arSupported,
+            onToggleUnit = viewModel::toggleUnitSystem,
+            onOpenHistory = onOpenHistory,
+            onRetryAr = { useFallbackMode = false },
+            onSaveFallback = viewModel::saveFallbackSession
+        )
         return
     }
 
@@ -456,7 +487,8 @@ fun ArMeasureScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 ArErrorBanner(
                     message = errorMsg,
-                    onDismiss = viewModel::dismissArError
+                    onDismiss = viewModel::dismissArError,
+                    onSwitchToFallback = { useFallbackMode = true }
                 )
             }
         }
@@ -593,7 +625,8 @@ private fun SaveMeasurementDialog(
 @Composable
 private fun ArErrorBanner(
     message: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSwitchToFallback: () -> Unit = {}
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -618,6 +651,9 @@ private fun ArErrorBanner(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
             )
+            TextButton(onClick = onSwitchToFallback) {
+                Text("Camera+IMU", color = RulerCyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
             IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                 Icon(
                     imageVector = Icons.Default.Close,
