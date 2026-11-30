@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" width="1200" height="450">
+  <defs>
+    <pattern id="cadGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E293B" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="450" rx="20" fill="#0B1120" stroke="#334155" stroke-width="2"/>
+  <text x="36" y="42" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" font-weight="800">Room Floor Planner — 2D CAD Blueprint &amp; 3D Isometric Cutout Model</text>
+  <text x="36" y="66" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Trace floor corners, extrude ceiling height, punch out Doors &amp; Windows, and export directly to AutoCAD DXF &amp; PDF</text>
+
+  <!-- LEFT PANEL: 2D CAD Blueprint -->
+  <g transform="translate(32, 86)">
+    <rect width="552" height="334" rx="16" fill="#0F172A" stroke="#334155"/>
+    <rect width="552" height="334" rx="16" fill="url(#cadGrid)"/>
+
+    <rect x="16" y="14" width="154" height="26" rx="8" fill="#162033" stroke="#FF6D00"/>
+    <text x="93" y="31" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">2D CAD BLUEPRINT</text>
+
+    <!-- Room Footprint: (96,76) -> (456,76) -> (456,268) -> (96,268) -->
+    <rect x="96" y="76" width="360" height="192" fill="#FF6D00" fill-opacity="0.12"/>
+
+    <!-- Walls -->
+    <g stroke="#FF6D00" stroke-width="6" stroke-linecap="round">
+      <!-- Top Wall W1 with Window gap (226..336) -->
+      <line x1="96" y1="76" x2="226" y2="76"/>
+      <line x1="336" y1="76" x2="456" y2="76"/>
+      <!-- Right Wall W2 -->
+      <line x1="456" y1="76" x2="456" y2="268"/>
+      <!-- Bottom Wall W3 with Door gap (156..226) -->
+      <line x1="96" y1="268" x2="156" y2="268"/>
+      <line x1="226" y1="268" x2="456" y2="268"/>
+      <!-- Left Wall W4 -->
+      <line x1="96" y1="76" x2="96" y2="268"/>
+    </g>
+
+    <!-- Architectural Window Symbol on Top Wall W1 -->
+    <line x1="226" y1="73" x2="336" y2="73" stroke="#F59E0B" stroke-width="2.5"/>
+    <line x1="226" y1="79" x2="336" y2="79" stroke="#F59E0B" stroke-width="2.5"/>
+    <text x="281" y="62" text-anchor="middle" fill="#F59E0B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">Window 1.40 m × 1.10 m</text>
+
+    <!-- Architectural Door Swing Arc on Bottom Wall W3 -->
+    <line x1="156" y1="268" x2="156" y2="198" stroke="#38BDF8" stroke-width="3"/>
+    <path d="M 156 198 A 70 70 0 0 1 226 268" fill="#38BDF8" fill-opacity="0.15" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5,4"/>
+    <text x="192" y="292" text-anchor="middle" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">Door 0.90 m × 2.10 m</text>
+
+    <!-- Wall Labels & Corner Pins -->
+    <text x="156" y="96" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">W1: 4.80 m</text>
+    <text x="470" y="176" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">W2: 3.60 m</text>
+    <text x="345" y="292" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">W3: 4.80 m</text>
+    <text x="32" y="176" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">W4: 3.60 m</text>
+
+    <circle cx="96" cy="76" r="6" fill="#F59E0B"/>
+    <circle cx="456" cy="76" r="6" fill="#F59E0B"/>
+    <circle cx="456" cy="268" r="6" fill="#F59E0B"/>
+    <circle cx="96" cy="268" r="6" fill="#F59E0B"/>
+
+    <!-- Center Room Stamp -->
+    <rect x="196" y="138" width="184" height="58" rx="10" fill="#162033" stroke="#334155"/>
+    <text x="288" y="162" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="800">Floor: 17.28 m²</text>
+    <text x="288" y="182" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">Perim: 16.80 m • 4 Corners</text>
+  </g>
+
+  <!-- RIGHT PANEL: 3D Isometric Orbit & Net Wall Schedule -->
+  <g transform="translate(616, 86)">
+    <rect width="552" height="334" rx="16" fill="#0F172A" stroke="#334155"/>
+    <rect x="16" y="14" width="174" height="26" rx="8" fill="#162033" stroke="#38BDF8"/>
+    <text x="103" y="31" text-anchor="middle" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">3D ISOMETRIC ORBIT</text>
+
+    <!-- Isometric Room Coordinates -->
+    <!-- Floor: P0(246,128), P1(436,192), P2(296,268), P3(106,204) -->
+    <!-- Ceiling (-92y): C0(246,36), C1(436,100), C2(296,176), C3(106,112) -->
+    <polygon points="246,128 436,192 296,268 106,204" fill="#38BDF8" fill-opacity="0.12"/>
+    <polygon points="246,128 436,192 436,100 246,36" fill="#FF6D00" fill-opacity="0.15"/>
+    <polygon points="106,204 296,268 296,176 106,112" fill="#FF6D00" fill-opacity="0.18"/>
+
+    <!-- Wireframe Walls & Ceiling Rim -->
+    <g stroke="#FF6D00" stroke-width="3.2" stroke-linejoin="round">
+      <polygon points="246,128 436,192 296,268 106,204" fill="none"/>
+      <polygon points="246,36 436,100 296,176 106,112" fill="none" stroke-opacity="0.8"/>
+      <line x1="246" y1="128" x2="246" y2="36"/>
+      <line x1="436" y1="192" x2="436" y2="100"/>
+      <line x1="296" y1="268" x2="296" y2="176"/>
+      <line x1="106" y1="204" x2="106" y2="112"/>
+    </g>
+
+    <!-- 3D Window Cutout on Back-Right Wall -->
+    <polygon points="312,118 378,140 378,98 312,76" fill="#F59E0B" fill-opacity="0.28" stroke="#F59E0B" stroke-width="2.5"/>
+
+    <!-- 3D Door Cutout on Front-Left Wall -->
+    <polygon points="154,220 198,235 198,165 154,150" fill="#38BDF8" fill-opacity="0.28" stroke="#38BDF8" stroke-width="2.5"/>
+
+    <!-- Ceiling Height Callout -->
+    <text x="448" y="152" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">H = 2.70 m</text>
+
+    <!-- Bottom Net Paintable Wall Calculation Strip -->
+    <rect x="18" y="282" width="516" height="38" rx="10" fill="#162033" stroke="#334155"/>
+    <text x="276" y="306" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700">
+      Gross Walls: 45.36 m²   −   Openings: 3.43 m²   =   <tspan fill="#10B981">Net Paintable: 41.93 m²</tspan>   •   Vol: 46.66 m³
+    </text>
+  </g>
+</svg>

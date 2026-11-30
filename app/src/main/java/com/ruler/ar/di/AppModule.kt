@@ -2,10 +2,10 @@ package com.ruler.ar.di
 
 import android.content.Context
 import androidx.room.Room
-import com.ruler.ar.data.local.MeasurementDao
+import com.ruler.ar.data.local.ProjectDao
 import com.ruler.ar.data.local.RulerDatabase
-import com.ruler.ar.data.repository.MeasurementRepositoryImpl
-import com.ruler.ar.domain.repository.MeasurementRepository
+import com.ruler.ar.data.repository.ProjectRepositoryImpl
+import com.ruler.ar.domain.repository.ProjectRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -19,9 +19,9 @@ import javax.inject.Singleton
 abstract class RepositoryModule {
     @Binds
     @Singleton
-    abstract fun bindMeasurementRepository(
-        impl: MeasurementRepositoryImpl
-    ): MeasurementRepository
+    abstract fun bindProjectRepository(
+        impl: ProjectRepositoryImpl
+    ): ProjectRepository
 }
 
 @Module
@@ -36,11 +36,14 @@ object DatabaseModule {
             context,
             RulerDatabase::class.java,
             "ruler_ar.db"
-        ).build()
+        )
+            .addMigrations(RulerDatabase.MIGRATION_1_2)
+            .fallbackToDestructiveMigrationOnDowngrade()
+            .build()
     }
 
     @Provides
-    fun provideMeasurementDao(database: RulerDatabase): MeasurementDao {
-        return database.measurementDao()
+    fun provideProjectDao(database: RulerDatabase): ProjectDao {
+        return database.projectDao()
     }
 }

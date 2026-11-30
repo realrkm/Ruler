@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ruler AR</string>
+    <string name="widget_description">One-tap access to AR Tape, 3D Room Plan, On-Screen Ruler, and Photo Ruler</string>
+    <string name="shortcut_tape_short">AR Tape</string>
+    <string name="shortcut_tape_long">Measure with 3D AR Tape</string>
+    <string name="shortcut_plan_short">Room Plan</string>
+    <string name="shortcut_plan_long">Scan 3D Room Floor Plan</string>
+    <string name="shortcut_ruler_short">2D Ruler</string>
+    <string name="shortcut_ruler_long">Open On-Screen 2D Ruler</string>
+    <string name="shortcut_photo_short">Photo Ruler</string>
+    <string name="shortcut_photo_long">Measure inside a Photo</string>
 </resources>

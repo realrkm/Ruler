@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430">
+  <rect width="1200" height="430" rx="20" fill="#0B1120" stroke="#334155" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" font-weight="800">3D Spatial Math &amp; Ray-Extrusion Engine (SpatialGeometryEngine)</text>
+  <text x="36" y="66" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">How Ruler AR v2.0 measures heights, 90° rotated rectangles, and sloped planes accurately in open 3D space</text>
+
+  <!-- PANEL 1: Camera-Ray Vertical Axis Extrusion -->
+  <g transform="translate(28, 88)">
+    <rect width="368" height="314" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="18" y="30" fill="#FF6D00" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">1. Camera-Ray Vertical Extrusion</text>
+    <text x="18" y="49" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Extrudes heights &amp; 3D volumes with zero rear wall required</text>
+
+    <!-- Floor Plane -->
+    <polygon points="36,256 338,256 306,214 68,214" fill="#1E293B" stroke="#475569"/>
+
+    <!-- Vertical World +Y Axis through P_base -->
+    <line x1="258" y1="242" x2="258" y2="74" stroke="#475569" stroke-width="2" stroke-dasharray="5,5"/>
+    <text x="268" y="84" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">+Y Gravity Axis</text>
+
+    <!-- Extruded Height Beam -->
+    <line x1="258" y1="236" x2="258" y2="112" stroke="#FF6D00" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="258" cy="236" r="6" fill="#F59E0B"/>
+    <circle cx="258" cy="112" r="7" fill="#10B981"/>
+    <text x="272" y="242" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">P_base</text>
+    <text x="272" y="116" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">P(t) = P_base + t·ŷ</text>
+
+    <!-- Camera C & Ray R(s) = C + s*v -->
+    <rect x="44" y="166" width="22" height="38" rx="5" fill="#162033" stroke="#38BDF8" stroke-width="2"/>
+    <circle cx="55" cy="185" r="4" fill="#38BDF8"/>
+    <text x="34" y="220" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">Camera C</text>
+
+    <line x1="55" y1="185" x2="296" y2="98" stroke="#38BDF8" stroke-width="2.2" stroke-dasharray="7,4"/>
+    <text x="108" y="142" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="600">Ray R(s) = C + s·v̂</text>
+
+    <!-- Formula Footer -->
+    <rect x="18" y="268" width="332" height="32" rx="8" fill="#0B1120" stroke="#1E293B"/>
+    <text x="184" y="289" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, monospace" font-size="12">t = (b·e − d) / (1 − b²)   [s &gt; 0.05m]</text>
+  </g>
+
+  <!-- PANEL 2: 3-Step Orthogonal 90° Rectangle -->
+  <g transform="translate(416, 88)">
+    <rect width="368" height="314" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="18" y="30" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">2. Orthogonal 90° Plane Projection</text>
+    <text x="18" y="49" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">True edge-aligned rectangles &amp; boxes at arbitrary room yaw</text>
+
+    <!-- Rotated Orthogonal Rectangle -->
+    <!-- C0(78,210) -> C1(238,150) [u] -> C2(274,246) [perp] -> C3(114,306) -->
+    <polygon points="78,195 238,135 274,231 114,291" fill="#FF6D00" fill-opacity="0.16" stroke="#FF6D00" stroke-width="3.5"/>
+
+    <!-- Right-Angle Symbol at C1 -->
+    <polyline points="223,141 229,156 244,150" fill="none" stroke="#10B981" stroke-width="2.2"/>
+
+    <!-- Noisy Raw C2 & Projection Line -->
+    <circle cx="318" cy="214" r="5.5" fill="#EF4444"/>
+    <text x="292" y="202" fill="#FCA5A5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="600">rawHit</text>
+    <line x1="318" y1="214" x2="274" y2="231" stroke="#10B981" stroke-width="2" stroke-dasharray="4,3"/>
+
+    <!-- Corner Pins & Labels -->
+    <circle cx="78" cy="195" r="6" fill="#F59E0B"/><text x="54" y="198" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">C0</text>
+    <circle cx="238" cy="135" r="6" fill="#F59E0B"/><text x="234" y="122" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">C1 (Width û)</text>
+    <circle cx="274" cy="231" r="6" fill="#10B981"/><text x="284" y="242" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">C2 (90°)</text>
+    <circle cx="114" cy="291" r="5" fill="#F59E0B"/><text x="88" y="304" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">C3</text>
+
+    <rect x="18" y="268" width="332" height="32" rx="8" fill="#0B1120" stroke="#1E293B" opacity="0.92"/>
+    <text x="184" y="289" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, monospace" font-size="12">p̂ = normalize(n̂ × û),  d = (raw − C1)·p̂</text>
+  </g>
+
+  <!-- PANEL 3: Surface-Normal Reticle & Perspective Ticks -->
+  <g transform="translate(804, 88)">
+    <rect width="368" height="314" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="18" y="30" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">3. Surface-Tilted Reticle &amp; 3D Ticks</text>
+    <text x="18" y="49" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Quaternion plane alignment &amp; world-stepped graduations</text>
+
+    <!-- Wall + Floor Corner -->
+    <polygon points="56,88 186,128 186,232 56,192" fill="#1E293B" stroke="#475569"/>
+    <polygon points="56,192 186,232 328,196 198,156" fill="#162033" stroke="#475569"/>
+
+    <!-- Wall-Aligned Reticle Ellipse + Normal Vector -->
+    <ellipse cx="122" cy="158" rx="18" ry="26" transform="rotate(-12 122 158)" fill="none" stroke="#38BDF8" stroke-width="2.8"/>
+    <circle cx="122" cy="158" r="3.5" fill="#F59E0B"/>
+    <line x1="122" y1="158" x2="164" y2="142" stroke="#10B981" stroke-width="2.5"/>
+    <text x="168" y="144" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">n̂_wall</text>
+
+    <!-- Floor Perspective Tape with Foreshortened Ticks -->
+    <line x1="112" y1="224" x2="304" y2="184" stroke="#FF6D00" stroke-width="5" stroke-linecap="round"/>
+    <!-- Ticks closer together in distance (right) than foreground (left) -->
+    <g stroke="#FFFFFF" stroke-width="2">
+      <line x1="146" y1="210" x2="150" y2="224"/>
+      <line x1="184" y1="202" x2="188" y2="216"/>
+      <line x1="218" y1="195" x2="222" y2="208"/>
+      <line x1="248" y1="189" x2="251" y2="201"/>
+      <line x1="274" y1="184" x2="277" y2="195"/>
+      <line x1="294" y1="180" x2="297" y2="190"/>
+    </g>
+
+    <rect x="18" y="268" width="332" height="32" rx="8" fill="#0B1120" stroke="#1E293B"/>
+    <text x="184" y="289" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, monospace" font-size="12">q = rot(+Y → n̂),  P_tick = A + (d/L)(B−A)</text>
+  </g>
+</svg>

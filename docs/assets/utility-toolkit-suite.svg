@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380">
+  <rect width="1200" height="380" rx="20" fill="#0B1120" stroke="#334155" stroke-width="2"/>
+  <text x="36" y="42" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" font-weight="800">Unified 5-Tool Precision Utility Suite (All Devices + Non-AR Fallback)</text>
+  <text x="36" y="66" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Available anytime from the Studio Drawer — and automatically activated on Android devices without Google Play Services for AR</text>
+
+  <!-- CARD 1: On-Screen 2D Ruler -->
+  <g transform="translate(24, 88)">
+    <rect width="216" height="266" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="16" y="28" fill="#FF6D00" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">On-Screen 2D Ruler</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">DPI + 85.6mm Card Calibrator</text>
+
+    <!-- Left mm ticks & Right inch ticks -->
+    <g stroke="#CBD5E1" stroke-width="1.5">
+      <line x1="16" y1="68" x2="36" y2="68"/><line x1="16" y1="84" x2="26" y2="84"/><line x1="16" y1="100" x2="36" y2="100"/>
+      <line x1="16" y1="116" x2="26" y2="116"/><line x1="16" y1="132" x2="36" y2="132"/><line x1="16" y1="148" x2="26" y2="148"/>
+      <line x1="16" y1="164" x2="36" y2="164"/><line x1="16" y1="180" x2="26" y2="180"/><line x1="16" y1="196" x2="36" y2="196"/>
+    </g>
+    <g stroke="#38BDF8" stroke-width="1.5">
+      <line x1="200" y1="68" x2="180" y2="68"/><line x1="200" y1="92" x2="188" y2="92"/>
+      <line x1="200" y1="116" x2="180" y2="116"/><line x1="200" y1="140" x2="188" y2="140"/>
+      <line x1="200" y1="164" x2="180" y2="164"/><line x1="200" y1="188" x2="188" y2="188"/>
+    </g>
+    <!-- Dual Orange Calipers -->
+    <rect x="16" y="92" width="184" height="76" fill="#FF6D00" fill-opacity="0.16"/>
+    <line x1="16" y1="92" x2="200" y2="92" stroke="#FF6D00" stroke-width="3"/>
+    <line x1="16" y1="168" x2="200" y2="168" stroke="#FF6D00" stroke-width="3"/>
+    <text x="108" y="136" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="800">24.0 mm • 15/16"</text>
+    <text x="108" y="242" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">1D Caliper &amp; 2D XY Box</text>
+  </g>
+
+  <!-- CARD 2: Photo Ruler -->
+  <g transform="translate(258, 88)">
+    <rect width="216" height="266" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="16" y="28" fill="#F59E0B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Photo Ruler</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Camera &amp; Gallery Scale Measure</text>
+
+    <rect x="20" y="64" width="176" height="148" rx="10" fill="#0B1120" stroke="#1E293B"/>
+    <!-- Amber Reference Bar -->
+    <line x1="36" y1="182" x2="112" y2="182" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="36" cy="182" r="5" fill="#F59E0B"/><circle cx="112" cy="182" r="5" fill="#F59E0B"/>
+    <text x="74" y="172" text-anchor="middle" fill="#F59E0B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="9" font-weight="700">REF: 85.6 mm</text>
+
+    <!-- Measured Orange Line -->
+    <line x1="46" y1="106" x2="176" y2="128" stroke="#FF6D00" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="46" cy="106" r="5" fill="#FF6D00"/><circle cx="176" cy="128" r="5" fill="#FF6D00"/>
+    <text x="114" y="104" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">14.8 cm</text>
+    <text x="108" y="242" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Line, Path, Angle &amp; Area</text>
+  </g>
+
+  <!-- CARD 3: Spirit & Laser Level -->
+  <g transform="translate(492, 88)">
+    <rect width="216" height="266" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="16" y="28" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Spirit &amp; Laser Level</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Bullseye, Plumb &amp; Camera Laser</text>
+
+    <circle cx="108" cy="138" r="62" fill="#0B1120" stroke="#10B981" stroke-width="3"/>
+    <circle cx="108" cy="138" r="20" fill="none" stroke="#334155" stroke-width="2"/>
+    <line x1="46" y1="138" x2="170" y2="138" stroke="#10B981" stroke-width="2.5"/>
+    <circle cx="108" cy="138" r="11" fill="#10B981"/>
+    <circle cx="108" cy="138" r="3.5" fill="#FFFFFF"/>
+    <text x="108" y="242" text-anchor="middle" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">0.0° Tare &amp; Hold Lock</text>
+  </g>
+
+  <!-- CARD 4: Camera Protractor -->
+  <g transform="translate(726, 88)">
+    <rect width="216" height="266" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="16" y="28" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Protractor</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Dual-Ray Camera Goniometer</text>
+
+    <path d="M 38 188 A 70 70 0 0 1 178 188 Z" fill="#0B1120" stroke="#475569" stroke-width="2"/>
+    <path d="M 108 188 L 164 146 A 70 70 0 0 0 84 122 Z" fill="#FF6D00" fill-opacity="0.28"/>
+    <line x1="108" y1="188" x2="168" y2="142" stroke="#FF6D00" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="108" y1="188" x2="82" y2="116" stroke="#FF6D00" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="108" cy="188" r="6" fill="#38BDF8"/>
+    <text x="122" y="110" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="800">62.5°</text>
+    <text x="108" y="242" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Live Camera Overlay</text>
+  </g>
+
+  <!-- CARD 5: IMU Trig Rangefinder -->
+  <g transform="translate(960, 88)">
+    <rect width="216" height="266" rx="16" fill="#131D31" stroke="#334155"/>
+    <text x="16" y="28" fill="#FF6D00" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">IMU Trig Range</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10">Eye-Height Tilt Rangefinder</text>
+
+    <!-- Right-Triangle Schematic -->
+    <line x1="42" y1="194" x2="174" y2="194" stroke="#38BDF8" stroke-width="3"/>
+    <line x1="42" y1="112" x2="42" y2="194" stroke="#94A3B8" stroke-width="2.5"/>
+    <line x1="174" y1="88" x2="174" y2="194" stroke="#FF6D00" stroke-width="4" stroke-linecap="round"/>
+    <line x1="42" y1="112" x2="174" y2="194" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="4,4"/>
+    <line x1="42" y1="112" x2="174" y2="88" stroke="#FF6D00" stroke-width="1.8" stroke-dasharray="4,4"/>
+
+    <text x="108" y="212" text-anchor="middle" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700">d = h / tan(θ)</text>
+    <text x="108" y="242" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Distance &amp; Wall Height</text>
+  </g>
+</svg>

@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="55%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#131F36"/>
+    </linearGradient>
+    <linearGradient id="orangeBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF6D00"/>
+      <stop offset="100%" stop-color="#FF9E40"/>
+    </linearGradient>
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E2D47" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#111A2B" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="glowOrange" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Background & Subtle Blueprint Grid -->
+  <rect width="1200" height="500" rx="24" fill="url(#bgGrad)"/>
+  <rect width="1200" height="500" rx="24" fill="url(#gridPattern)" opacity="0.55"/>
+  <rect x="1" y="1" width="1198" height="498" rx="23" fill="none" stroke="#334155" stroke-width="2"/>
+
+  <!-- Left Column: Brand & Architecture Highlights -->
+  <g transform="translate(56, 58)">
+    <!-- Version Pill -->
+    <rect x="0" y="0" width="236" height="30" rx="15" fill="#162033" stroke="#FF6D00" stroke-width="1.5"/>
+    <circle cx="18" cy="15" r="5" fill="#10B981"/>
+    <text x="32" y="20" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">RULER AR v2.0 • ANDROID</text>
+
+    <!-- Main Headline -->
+    <text x="0" y="84" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="46" font-weight="800">Ruler AR Studio</text>
+    <text x="0" y="122" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="600">3D Spatial Tape, Volume Extruder &amp; CAD Room Planner</text>
+
+    <text x="0" y="164" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">Ground-up native Kotlin 2.0 + Jetpack Compose + ARCore/Filament</text>
+    <text x="0" y="188" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">measurement suite with automatic non-AR fallback, true-scale</text>
+    <text x="0" y="212" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">2D calipers, Photo Ruler, and AutoCAD DXF / PDF blueprint exports.</text>
+
+    <!-- 4 Key Metric Cards -->
+    <g transform="translate(0, 246)">
+      <rect x="0" y="0" width="132" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
+      <text x="16" y="34" fill="#FF6D00" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">12</text>
+      <text x="16" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">3D AR Tools</text>
+
+      <rect x="146" y="0" width="132" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
+      <text x="162" y="34" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">5</text>
+      <text x="162" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">Utility Tools</text>
+
+      <rect x="292" y="0" width="142" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
+      <text x="308" y="34" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">DXF+PDF</text>
+      <text x="308" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">5 Pro Exporters</text>
+
+      <rect x="448" y="0" width="132" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
+      <text x="464" y="34" fill="#F59E0B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">100%</text>
+      <text x="464" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">Offline &amp; Free</text>
+    </g>
+
+    <!-- Tech Stack Footer Pills -->
+    <g transform="translate(0, 350)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">
+      <rect x="0" y="0" width="96" height="28" rx="8" fill="#1E293B"/><text x="48" y="18" text-anchor="middle">Kotlin 2.0</text>
+      <rect x="106" y="0" width="128" height="28" rx="8" fill="#1E293B"/><text x="170" y="18" text-anchor="middle">Jetpack Compose</text>
+      <rect x="244" y="0" width="136" height="28" rx="8" fill="#1E293B"/><text x="312" y="18" text-anchor="middle">ARCore + Filament</text>
+      <rect x="390" y="0" width="90" height="28" rx="8" fill="#1E293B"/><text x="435" y="18" text-anchor="middle">Room v2</text>
+      <rect x="490" y="0" width="90" height="28" rx="8" fill="#1E293B"/><text x="535" y="18" text-anchor="middle">Glance UI</text>
+    </g>
+  </g>
+
+  <!-- Right Column: Stylized Live AR 3D Studio Viewport Mockup -->
+  <g transform="translate(684, 34)">
+    <!-- Phone / AR Viewport Frame -->
+    <rect x="0" y="0" width="464" height="432" rx="28" fill="#0D1526" stroke="#475569" stroke-width="2.5"/>
+
+    <!-- AR Perspective Floor Grid -->
+    <g stroke="#1E3A5F" stroke-width="1" opacity="0.65">
+      <line x1="30" y1="330" x2="434" y2="330"/>
+      <line x1="60" y1="280" x2="404" y2="280"/>
+      <line x1="95" y1="238" x2="369" y2="238"/>
+      <line x1="120" y1="360" x2="170" y2="220"/>
+      <line x1="232" y1="360" x2="232" y2="220"/>
+      <line x1="344" y1="360" x2="294" y2="220"/>
+    </g>
+
+    <!-- Top HUD Readout Pill -->
+    <rect x="92" y="18" width="280" height="50" rx="14" fill="#162033" stroke="#FF6D00" stroke-width="1.2"/>
+    <text x="232" y="41" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" font-weight="800">H 0.75 m • 0.720 m³</text>
+    <text x="232" y="59" text-anchor="middle" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="600">Magnet: 90° Corner • Box 3D</text>
+
+    <!-- Corner Precision Zoom Loupe -->
+    <g transform="translate(22, 78)">
+      <circle cx="38" cy="38" r="36" fill="#0B1120" stroke="#10B981" stroke-width="2"/>
+      <line x1="14" y1="38" x2="62" y2="38" stroke="#10B981" stroke-width="1.5"/>
+      <line x1="38" y1="14" x2="38" y2="62" stroke="#10B981" stroke-width="1.5"/>
+      <circle cx="38" cy="38" r="11" fill="none" stroke="#10B981" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="38" cy="38" r="3" fill="#FFFFFF"/>
+      <rect x="13" y="60" width="50" height="14" rx="5" fill="#162033" stroke="#10B981" stroke-width="0.8"/>
+      <text x="38" y="70" text-anchor="middle" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="8" font-weight="700">90° LOCK</text>
+    </g>
+
+    <!-- 3D Extruded Box Wireframe & Translucent Faces -->
+    <!-- Base: (125,310) -> (315,322) -> (355,264) -> (175,254) -->
+    <!-- Top (-105y): (125,205) -> (315,217) -> (355,159) -> (175,149) -->
+    <polygon points="125,310 315,322 355,264 175,254" fill="#FF6D00" fill-opacity="0.16"/>
+    <polygon points="125,205 315,217 355,159 175,149" fill="#FF6D00" fill-opacity="0.22"/>
+    <polygon points="125,310 315,322 315,217 125,205" fill="#FF6D00" fill-opacity="0.10"/>
+
+    <!-- Back Edges -->
+    <g stroke="#FF6D00" stroke-width="2.5" stroke-dasharray="6,5" opacity="0.75">
+      <line x1="175" y1="254" x2="355" y2="264"/>
+      <line x1="175" y1="254" x2="125" y2="310"/>
+      <line x1="175" y1="254" x2="175" y2="149"/>
+    </g>
+
+    <!-- Glowing Front Tape Beams -->
+    <g stroke="url(#orangeBeam)" stroke-width="4.5" stroke-linecap="round" filter="url(#glowOrange)">
+      <line x1="125" y1="310" x2="315" y2="322"/>
+      <line x1="315" y1="322" x2="355" y2="264"/>
+      <line x1="125" y1="205" x2="315" y2="217"/>
+      <line x1="315" y1="217" x2="355" y2="159"/>
+      <line x1="355" y1="159" x2="175" y2="149"/>
+      <line x1="175" y1="149" x2="125" y2="205"/>
+      <line x1="125" y1="310" x2="125" y2="205"/>
+      <line x1="315" y1="322" x2="315" y2="217"/>
+      <line x1="355" y1="264" x2="355" y2="159"/>
+    </g>
+
+    <!-- Perspective Graduation Ticks along Front Base Beam -->
+    <g stroke="#FFFFFF" stroke-width="1.8" opacity="0.9">
+      <line x1="156" y1="306" x2="156" y2="318"/>
+      <line x1="188" y1="308" x2="188" y2="320"/>
+      <line x1="220" y1="308" x2="220" y2="324"/>
+      <line x1="252" y1="312" x2="252" y2="324"/>
+      <line x1="284" y1="314" x2="284" y2="326"/>
+    </g>
+
+    <!-- Anchor Pins -->
+    <g>
+      <circle cx="125" cy="310" r="7" fill="#F59E0B"/><circle cx="125" cy="310" r="3" fill="#FFFFFF"/>
+      <circle cx="315" cy="322" r="7" fill="#F59E0B"/><circle cx="315" cy="322" r="3" fill="#FFFFFF"/>
+      <circle cx="355" cy="264" r="7" fill="#F59E0B"/><circle cx="355" cy="264" r="3" fill="#FFFFFF"/>
+      <circle cx="315" cy="217" r="9" fill="#10B981"/><circle cx="315" cy="217" r="3.5" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Floating Dimension Badges -->
+    <rect x="182" y="325" width="76" height="24" rx="8" fill="#162033" stroke="#FF6D00"/>
+    <text x="220" y="341" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">120.0 cm</text>
+
+    <rect x="336" y="284" width="72" height="24" rx="8" fill="#162033" stroke="#FF6D00"/>
+    <text x="372" y="300" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">80.0 cm</text>
+
+    <rect x="58" y="246" width="62" height="24" rx="8" fill="#162033" stroke="#10B981"/>
+    <text x="89" y="262" text-anchor="middle" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="700">75.0 cm</text>
+
+    <!-- Bottom Shutter Dock -->
+    <g transform="translate(36, 368)">
+      <circle cx="48" cy="24" r="18" fill="#162033" stroke="#334155"/>
+      <text x="48" y="29" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">↶</text>
+
+      <circle cx="196" cy="24" r="26" fill="#FF6D00"/>
+      <line x1="186" y1="24" x2="206" y2="24" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="196" y1="14" x2="196" y2="34" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+
+      <circle cx="264" cy="24" r="19" fill="#10B981"/>
+      <text x="264" y="29" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="800">✓</text>
+
+      <circle cx="344" cy="24" r="18" fill="#162033" stroke="#38BDF8"/>
+      <circle cx="344" cy="24" r="6" fill="none" stroke="#38BDF8" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

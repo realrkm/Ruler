@@ -9,6 +9,30 @@
     native <methods>;
 }
 
+# Kotlinx Serialization (Polymorphic SceneItem sealed hierarchy)
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
+}
+-if @kotlinx.serialization.Serializable class ** {
+    static **$* *;
+}
+-keepclassmembers class <2>$<3> {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-if @kotlinx.serialization.Serializable class **
+-keep @kotlinx.serialization.internal.GeneratedSerializer class <1>$$serializer {
+    static <1>$$serializer INSTANCE;
+    kotlinx.serialization.KSerializer[] childSerializers();
+}
+-keep class com.ruler.ar.domain.model.** { *; }
+
+# Jetpack Glance AppWidget & DataStore
+-keep class androidx.glance.** { *; }
+-keep class com.ruler.ar.widget.** { *; }
+-dontwarn androidx.glance.**
+
 # ARCore
 -keep class com.google.ar.core.** { *; }
 -keepclassmembers class com.google.ar.core.** { *; }
@@ -31,6 +55,7 @@
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao class * { *; }
+-keep class com.ruler.ar.data.local.** { *; }
 -keep class androidx.room.paging.** { *; }
 -dontwarn androidx.room.paging.**
 

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_ar_tape"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_tape_short"
+        android:shortcutLongLabel="@string/shortcut_tape_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ruler.ar"
+            android:targetClass="com.ruler.ar.MainActivity">
+            <extra android:name="launch_target" android:value="ar_tape" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_room_plan"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_plan_short"
+        android:shortcutLongLabel="@string/shortcut_plan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ruler.ar"
+            android:targetClass="com.ruler.ar.MainActivity">
+            <extra android:name="launch_target" android:value="room_plan" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_screen_ruler"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_ruler_short"
+        android:shortcutLongLabel="@string/shortcut_ruler_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ruler.ar"
+            android:targetClass="com.ruler.ar.MainActivity">
+            <extra android:name="launch_target" android:value="screen_ruler" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_photo_ruler"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_photo_short"
+        android:shortcutLongLabel="@string/shortcut_photo_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ruler.ar"
+            android:targetClass="com.ruler.ar.MainActivity">
+            <extra android:name="launch_target" android:value="photo_ruler" />
+        </intent>
+    </shortcut>
+</shortcuts>
