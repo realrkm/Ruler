@@ -2,14 +2,14 @@
 name: ruler-ar-build-and-deploy
 description: >-
   Build, JUnit4 domain test suite, R8/ProGuard verification (Kotlinx Serialization,
-  Glance, ARCore/Filament, Room v2), signed release APK packaging, ADB installation,
-  Room v1->v2 migration smoke checks, and widget/shortcut deep-link testing for
-  Ruler AR v2.0 in d:\Projects\Ruler.
+  ML Kit Object Detection, Glance, ARCore/Filament, Room v2), signed release APK
+  packaging, ADB installation, Room v1->v2 migration smoke checks, and widget/shortcut
+  deep-link testing for Ruler AR v2.1 in d:\Projects\Ruler.
 ---
 
-# Ruler AR v2.0 — Build, Test & Deploy Skill
+# Ruler AR v2.1 — Build, Test & Deploy Skill
 
-Follow this runbook whenever compiling, unit-testing, packaging, or deploying **Ruler AR** (`com.ruler.ar`, `versionName = "2.0.0"`, `versionCode = 2`).
+Follow this runbook whenever compiling, unit-testing, packaging, or deploying **Ruler AR** (`com.ruler.ar`, `versionName = "2.1.0"`, `versionCode = 3`).
 
 ---
 
@@ -34,6 +34,7 @@ Follow this runbook whenever compiling, unit-testing, packaging, or deploying **
    .\gradlew.bat testDebugUnitTest --no-daemon
    ```
    - Exercises:
+     - `AutoDimensionSolverTest` (unified `P/S/H/V` telemetry, PCA rotated 3D box & cylinder point-cloud fit, 2D-box + support-plane solver, non-AR IMU camera solver, EMA stabilizer)
      - `SpatialGeometryEngineTest` (orthogonal $90^\circ$ rectangles, camera-ray vertical extrusion, 3D volumes, room net/gross wall areas, surface-normal quaternions, magnetic snapping)
      - `ProUnitFormatterTest` (metric/imperial units, `BigDecimal` rounding, `1/8"`/`1/16"`/`1/32"`/decimal fractions, volume units)
      - `UtilityAndCodecTest` (screen DPI credit-card calibration, isotropic Photo Ruler scaling, polymorphic `SceneJsonCodec` round-trip, legacy v1 migration)
@@ -43,7 +44,7 @@ Follow this runbook whenever compiling, unit-testing, packaging, or deploying **
 2. **Run a Single Targeted Test Class:**
    ```powershell
    $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
-   .\gradlew.bat testDebugUnitTest --tests "com.ruler.ar.domain.math.SpatialGeometryEngineTest" --no-daemon
+   .\gradlew.bat testDebugUnitTest --tests "com.ruler.ar.domain.math.AutoDimensionSolverTest" --no-daemon
    ```
 
 3. **Build Signed Production Release APK (R8 Minification + Resource Shrinking + Lint Vital):**
@@ -61,6 +62,7 @@ Follow this runbook whenever compiling, unit-testing, packaging, or deploying **
 Whenever adding new serialized models, native dependencies, Room entities, or Glance widgets, ensure `app/proguard-rules.pro` keeps:
 - **Kotlinx Serialization:** `@Serializable` classes, `Companion`, `KSerializer`, `$$serializer` generated classes, and `com.ruler.ar.domain.model.**` (required for polymorphic `SceneItem` JSON persistence in Room & exports).
 - **Jetpack Glance AppWidget:** `androidx.glance.**` and `com.ruler.ar.widget.**` (`RulerQuickToolsWidgetReceiver` is instantiated by the Android launcher).
+- **ML Kit On-Device Object Detection:** `com.google.mlkit.**`, `com.google.android.gms.**`, and `com.google.android.odml.**`.
 - **ARCore, SceneView & Filament JNI:** `com.google.ar.core.**`, `io.github.sceneview.**`, `dev.romainguy.kotlin.math.**`, and `com.google.android.filament.**`.
 - **Room v2 & Hilt:** `ProjectEntity`, `SavedSceneEntity`, `ProjectWithCountRow`, `ProjectDao`, and `@HiltViewModel` / `@AndroidEntryPoint` classes.
 

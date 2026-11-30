@@ -45,15 +45,54 @@ data class NormalizedPoint2D(
     val id: String = UUID.randomUUID().toString()
 )
 
+@Serializable
+data class NormalizedRect2D(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+) {
+    val width: Float get() = (right - left).coerceAtLeast(0f)
+    val height: Float get() = (bottom - top).coerceAtLeast(0f)
+    val centerX: Float get() = (left + right) * 0.5f
+    val centerY: Float get() = (top + bottom) * 0.5f
+}
+
+enum class DetectedShapeKind(val label: String) {
+    BOX_3D("3D Box"),
+    CYLINDER_3D("3D Cylinder"),
+    WALL_RECTANGLE("Wall / Frame"),
+    SURFACE_POLYGON("Surface Plane")
+}
+
+data class LiveAutoDetectedObject(
+    val trackingKey: String,
+    val shapeKind: DetectedShapeKind,
+    val categoryLabel: String,
+    val confidence: Float,
+    val previewItem: SceneItem,
+    val screenBoundsNorm: NormalizedRect2D,
+    val steadyFrames: Int = 1
+)
+
+data class AutoScannedWall(
+    val id: String,
+    val corners3D: List<Point3D>, // 4 world corners of detected vertical wall
+    val normal: Vector3D,
+    val widthMeters: Float,
+    val heightMeters: Float
+)
+
 enum class ArToolCategory(val label: String) {
-    LINEAR("Linear & Point"),
+    AUTO_AI("Point & Measure (Zero-Tap)"),
+    LINEAR("Linear & Smooth"),
     SHAPES_2D("2D Shapes"),
     VOLUMES_3D("3D Volumes"),
-    ROOM_PLAN("Room Planner")
+    ROOM_PLAN("Walls & Room Plan")
 }
 
 /**
- * Full 12-tool AR measurement suite modeled after AR Ruler: Digital Tape Measure.
+ * Full 15-tool AR measurement suite including Zero-Tap Auto Object Detection & Smooth Freehand tools.
  */
 enum class ArTool(
     val label: String,
@@ -61,27 +100,37 @@ enum class ArTool(
     val category: ArToolCategory,
     val guidance: String
 ) {
-    LINE("Line", "Line", ArToolCategory.LINEAR, "Aim at start point and tap +"),
-    POLYLINE("Polyline", "Chain", ArToolCategory.LINEAR, "Tap + along path, then tap ✓ to finish"),
-    RANGEFINDER("Distance Meter", "Range", ArToolCategory.LINEAR, "Live distance from camera to surface (tap + to pin)"),
+    AUTO_OBJECT(
+        "Auto Object 3D",
+        "Auto 3D",
+        ArToolCategory.AUTO_AI,
+        "Point at any object for instant zero-tap dimensions (tap + to pin)"
+    ),
+
+    LINE("Line & Height", "Line", ArToolCategory.LINEAR, "Aim at start point and tap +"),
+    POLYLINE("Polyline", "Polyline", ArToolCategory.LINEAR, "Tap + along path, then tap ✓ to finish"),
+    POLYLINE_SMOOTH("Polyline Smooth", "Smooth Line", ArToolCategory.LINEAR, "Hold/move phone to trace smooth curved path; tap ✓"),
+    RANGEFINDER("Distance", "Distance", ArToolCategory.LINEAR, "Live distance from camera to surface (tap + to pin)"),
     HEIGHT("Height", "Height", ArToolCategory.LINEAR, "Tap + at base, then tilt up to top and tap +"),
     ANGLE("Angle", "Angle", ArToolCategory.LINEAR, "Tap first arm, corner vertex, then second arm"),
 
-    RECTANGLE("Rectangle", "Rect", ArToolCategory.SHAPES_2D, "Tap corner 1, edge 2, then extend width"),
+    RECTANGLE("Rectangle", "Rectangle", ArToolCategory.SHAPES_2D, "Tap corner 1, edge 2, then extend width"),
     CIRCLE("Circle", "Circle", ArToolCategory.SHAPES_2D, "Tap center point, then outer edge"),
-    POLYGON_AREA("Polygon Area", "Area", ArToolCategory.SHAPES_2D, "Tap 3+ perimeter corners, then tap ✓"),
+    POLYGON_AREA("Poly", "Poly", ArToolCategory.SHAPES_2D, "Tap 3+ perimeter corners, then tap ✓"),
+    POLY_SMOOTH("Poly Smooth", "Poly Smooth", ArToolCategory.SHAPES_2D, "Move phone along irregular contour; tap ✓ to close"),
 
-    BOX_VOLUME("Box / Cube", "Box 3D", ArToolCategory.VOLUMES_3D, "Measure base rectangle, then tilt to extrude height"),
-    CYLINDER_VOLUME("Cylinder", "Cyl 3D", ArToolCategory.VOLUMES_3D, "Tap center & radius, then tilt to extrude height"),
-    EXTRUDED_POLY_VOLUME("3D Poly Volume", "Poly 3D", ArToolCategory.VOLUMES_3D, "Trace base polygon (✓), then tilt to extrude height"),
+    BOX_VOLUME("Cube / Volume", "Cube", ArToolCategory.VOLUMES_3D, "Measure base rectangle, then tilt to extrude height"),
+    CYLINDER_VOLUME("Cylinder", "Cylinder", ArToolCategory.VOLUMES_3D, "Tap center & radius, then tilt to extrude height"),
+    EXTRUDED_POLY_VOLUME("Volume Smooth", "Poly 3D", ArToolCategory.VOLUMES_3D, "Trace base polygon (✓), then tilt to extrude height"),
 
-    ROOM_PLAN("Room Floor Plan", "Room Plan", ArToolCategory.ROOM_PLAN, "Tap floor corners in order (✓), then tilt up to ceiling")
+    ROOM_PLAN("Walls & Floor Plan", "Walls", ArToolCategory.ROOM_PLAN, "Pan around walls to auto-scan room (or tap + at corners)")
 }
 
 /**
- * Unified 5-tool non-AR / companion utility suite available on all devices.
+ * Unified 6-tool non-AR / companion utility suite available on all devices (Auto Object first!).
  */
 enum class UtilityTool(val label: String, val subtitle: String) {
+    AUTO_CAMERA_OBJECT("Auto Object Scan", "Point camera at any object for zero-tap dimensions"),
     ON_SCREEN_RULER("On-Screen Ruler", "True-scale 2D glass ruler & calipers"),
     PHOTO_RULER("Photo Ruler", "Measure inside camera or gallery photos"),
     BUBBLE_LEVEL("Spirit & Laser Level", "2D bullseye, plumb clinometer & camera laser"),
@@ -115,23 +164,24 @@ enum class VolumeUnit(val label: String, val symbol: String) {
 }
 
 enum class BeamColorPreset(val label: String, val hex: Long) {
+    YELLOW("Tape Yellow", 0xFFFFD600L),
     ORANGE("Vivid Orange", 0xFFFF6D00L),
-    YELLOW("Tape Yellow", 0xFFFACC15L),
     CYAN("Laser Cyan", 0xFF38BDF8L),
     EMERALD("Precision Green", 0xFF10B981L),
     WHITE("Crisp White", 0xFFF8FAFCL)
 }
 
 data class UserSettings(
-    val lengthUnit: LengthUnit = LengthUnit.CM,
+    val lengthUnit: LengthUnit = LengthUnit.M,
     val inchPrecision: InchFractionPrecision = InchFractionPrecision.SIXTEENTH,
     val volumeUnit: VolumeUnit = VolumeUnit.CUBIC_METER,
-    val beamColor: BeamColorPreset = BeamColorPreset.ORANGE,
+    val beamColor: BeamColorPreset = BeamColorPreset.YELLOW,
     val screenDpiScaleFactor: Float = 1.0f,
     val cameraEyeHeightMeters: Float = 1.50f,
     val zoomLoupeEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val showRulerTicks: Boolean = true
+    val showRulerTicks: Boolean = true,
+    val autoPinSteadyHold: Boolean = false
 )
 
 enum class SnapType(val label: String) {

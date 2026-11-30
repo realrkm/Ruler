@@ -35,25 +35,25 @@
     <!-- Version Pill -->
     <rect x="0" y="0" width="236" height="30" rx="15" fill="#162033" stroke="#FF6D00" stroke-width="1.5"/>
     <circle cx="18" cy="15" r="5" fill="#10B981"/>
-    <text x="32" y="20" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">RULER AR v2.0 • ANDROID</text>
+    <text x="32" y="20" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">RULER AR v2.1 • ZERO-TAP AI</text>
 
     <!-- Main Headline -->
     <text x="0" y="84" fill="#F8FAFC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="46" font-weight="800">Ruler AR Studio</text>
-    <text x="0" y="122" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="600">3D Spatial Tape, Volume Extruder &amp; CAD Room Planner</text>
+    <text x="0" y="122" fill="#FFD600" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="700">Zero-Tap Object Dimensioning, 3D Volumes &amp; Room Planner</text>
 
-    <text x="0" y="164" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">Ground-up native Kotlin 2.0 + Jetpack Compose + ARCore/Filament</text>
-    <text x="0" y="188" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">measurement suite with automatic non-AR fallback, true-scale</text>
-    <text x="0" y="212" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">2D calipers, Photo Ruler, and AutoCAD DXF / PDF blueprint exports.</text>
+    <text x="0" y="164" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">Point your camera at any object — ML Kit + Depth/Plane OBB fitting</text>
+    <text x="0" y="188" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">wraps a live 3D bounding box or cylinder with P / S / H / V telemetry</text>
+    <text x="0" y="212" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15">automatically without clicking, plus Auto-Wall CAD &amp; DXF/PDF exports.</text>
 
     <!-- 4 Key Metric Cards -->
     <g transform="translate(0, 246)">
       <rect x="0" y="0" width="132" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
-      <text x="16" y="34" fill="#FF6D00" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">12</text>
-      <text x="16" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">3D AR Tools</text>
+      <text x="16" y="34" fill="#FFD600" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">0-Tap</text>
+      <text x="16" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">Auto Object 3D</text>
 
       <rect x="146" y="0" width="132" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
-      <text x="162" y="34" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">5</text>
-      <text x="162" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">Utility Tools</text>
+      <text x="162" y="34" fill="#38BDF8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">15+6</text>
+      <text x="162" y="58" fill="#CBD5E1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">AR &amp; Non-AR Tools</text>
 
       <rect x="292" y="0" width="142" height="78" rx="14" fill="url(#glassCard)" stroke="#334155"/>
       <text x="308" y="34" fill="#10B981" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="800">DXF+PDF</text>

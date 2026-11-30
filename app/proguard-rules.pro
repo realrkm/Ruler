@@ -33,6 +33,13 @@
 -keep class com.ruler.ar.widget.** { *; }
 -dontwarn androidx.glance.**
 
+# ML Kit On-Device Object Detection
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.** { *; }
+-keep class com.google.android.odml.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.odml.**
+
 # ARCore
 -keep class com.google.ar.core.** { *; }
 -keepclassmembers class com.google.ar.core.** { *; }

@@ -117,6 +117,7 @@ object ArScene3DRenderer {
         engine: Engine,
         palette: ArMaterialPalette,
         items: List<SceneItem>,
+        liveAutoItem: SceneItem?,
         selectedItemId: String?,
         activeTool: ArTool,
         draftPoints: List<Point3D>,
@@ -132,6 +133,12 @@ object ArScene3DRenderer {
             val beamMat = if (isSelected) palette.pinSelected else palette.beamForHex(item.colorHex)
             val pinMat = if (isSelected) palette.pinSelected else palette.pinDefault
             appendItemNodes(engine, nodes, item, beamMat, pinMat, palette.openingMaterial)
+        }
+
+        // Zero-Tap Live Auto-Detected 3D Object Wireframe
+        if (activeTool == ArTool.AUTO_OBJECT && liveAutoItem != null) {
+            val autoMat = palette.beamForHex(activeBeamHex)
+            appendItemNodes(engine, nodes, liveAutoItem, autoMat, palette.pinDefault, palette.openingMaterial)
         }
 
         // Render active multi-point or extruded 3D draft preview
@@ -275,16 +282,20 @@ object ArScene3DRenderer {
         heightMeters: Float,
         mat: MaterialInstance
     ) {
-        val baseRing = SpatialGeometryEngine.sampleCirclePoints3D(center, edgePoint, Vector3D.UP, segments = 28)
+        val baseRing = SpatialGeometryEngine.sampleCirclePoints3D(center, edgePoint, Vector3D.UP, segments = 36)
         if (baseRing.isEmpty()) return
         val topRing = baseRing.map { it.copy(y = it.y + heightMeters) }
+        val topCenter = center.copy(y = center.y + heightMeters)
+        val topEdge = edgePoint.copy(y = edgePoint.y + heightMeters)
         createBeam(engine, center, edgePoint, mat, radius = 0.0028f)?.let(out::add)
+        createBeam(engine, topCenter, topEdge, mat, radius = 0.0028f)?.let(out::add)
         appendClosedLoop(engine, out, baseRing, mat, radius = 0.0034f)
-        appendClosedLoop(engine, out, topRing, mat, radius = 0.0030f)
+        appendClosedLoop(engine, out, topRing, mat, radius = 0.0034f)
 
-        val step = (baseRing.size / 4).coerceAtLeast(1)
+        // 12 vertical generator ribs around the circumference (matches AR Ruler 3D cylinder cage)
+        val step = (baseRing.size / 12).coerceAtLeast(1)
         for (i in baseRing.indices step step) {
-            createBeam(engine, baseRing[i], topRing[i], mat, radius = 0.0028f)?.let(out::add)
+            createBeam(engine, baseRing[i], topRing[i], mat, radius = 0.0022f)?.let(out::add)
         }
     }
 

@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
                     val target = pendingLaunchTarget ?: return@LaunchedEffect
                     when (target) {
                         WidgetLaunchTargets.AR_TAPE -> {
-                            studioViewModel.selectTool(ArTool.LINE)
+                            studioViewModel.selectTool(ArTool.AUTO_OBJECT)
                             navController.navigate("ar_studio") { launchSingleTop = true }
                         }
                         WidgetLaunchTargets.ROOM_PLAN -> {

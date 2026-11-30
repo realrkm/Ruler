@@ -1,10 +1,10 @@
 <div align="center">
 
-![Ruler AR v2.0 Hero Banner](docs/assets/hero-banner.svg)
+![Ruler AR v2.1 Hero Banner](docs/assets/hero-banner.svg)
 
-# Ruler AR v2.0 — 3D Spatial Tape Measure, Volume Extruder & CAD Room Planner
+# Ruler AR v2.1 — Zero-Tap 3D Object Dimensioning, Volume Extruder & CAD Room Planner
 
-**A native Android 3D Augmented Reality & precision utility measurement studio built from the ground up in Kotlin 2.0, Jetpack Compose, ARCore, SceneView (Filament), CameraX, Room v2, and Jetpack Glance — 100% unlocked, offline-first, and ad-free.**
+**A native Android 3D Augmented Reality, On-Device Computer Vision & precision utility measurement studio built in Kotlin 2.0, Jetpack Compose, ML Kit Object Detection, ARCore, SceneView (Filament), CameraX, Room v2, and Jetpack Glance — 100% unlocked, offline-first, and ad-free.**
 
 </div>
 
@@ -12,11 +12,11 @@
 
 ## Table of Contents
 
-1. [Overview & Core Highlights](#1-overview--core-highlights)
-2. [Multi-Measurement 3D AR Studio (12 Tools)](#2-multi-measurement-3d-ar-studio-12-tools)
+1. [Overview & Zero-Tap Point-and-Measure](#1-overview--zero-tap-point-and-measure)
+2. [Multi-Measurement 3D AR Studio (15 Tools)](#2-multi-measurement-3d-ar-studio-15-tools)
 3. [3D Spatial Math, Extrusion & Calibration Engine](#3-3d-spatial-math-extrusion--calibration-engine)
-4. [Room Floor Planner — 2D CAD Blueprint & 3D Isometric Orbit](#4-room-floor-planner--2d-cad-blueprint--3d-isometric-orbit)
-5. [Unified 5-Tool Precision Utility Suite (All Devices + Non-AR Fallback)](#5-unified-5-tool-precision-utility-suite-all-devices--non-ar-fallback)
+4. [Room Floor Planner — Hands-Free Wall Scan, 2D CAD & 3D Isometric](#4-room-floor-planner--hands-free-wall-scan-2d-cad--3d-isometric)
+5. [Unified 6-Tool Precision Utility Suite (All Devices + Non-AR Fallback)](#5-unified-6-tool-precision-utility-suite-all-devices--non-ar-fallback)
 6. [Clean Architecture, State Machine & Database Schema](#6-clean-architecture-state-machine--database-schema)
 7. [Pro Units, Projects Workspace & 5-Format CAD Exporters](#7-pro-units-projects-workspace--5-format-cad-exporters)
 8. [Home Screen Glance Widget & App Icon Shortcuts](#8-home-screen-glance-widget--app-icon-shortcuts)
@@ -25,33 +25,40 @@
 
 ---
 
-## 1. Overview & Core Highlights
+## 1. Overview & Zero-Tap Point-and-Measure
 
-**Ruler AR v2.0** (`com.ruler.ar`) turns any Android phone (`minSdk 26` / Android 8.0+) into a contractor-grade virtual tape measure, 3D volume scanner, architectural floor-plan designer, and physical 2D caliper toolkit:
+![Zero-Tap Automatic Object & Wall Dimensioning](docs/assets/zero-tap-auto-scan.svg)
 
-- **Multi-Object 3D AR Canvas:** Unlike single-line AR rulers that erase your previous measurement when you switch modes, Ruler AR v2.0 anchors **heterogeneous 3D items** (lines, polylines, angles, circles, rectangles, 3D boxes, cylinders, extruded polygons, and full room plans) simultaneously in one live AR scene. Tap any badge or chip to inspect, rename (e.g., `"Kitchen Island"`), drag vertices, or delete individual items, backed by full **Undo / Redo** stacks.
-- **Open-Air 3D Height & Volume Extrusion:** Extrudes vertical heights, 3D boxes, cylinders, polygons, and room ceilings using **Camera-Ray Vertical Axis Intersection** — no rear wall plane is required behind freestanding furniture or boxes.
-- **Zero Dead-Ends on Non-AR Phones:** `com.google.ar.core` is configured as `optional`. Phones with ARCore launch into the 3D AR Studio with instant drawer access to the 5-tool Utility Suite; phones without ARCore automatically launch directly into the Unified Utility & IMU-Trig Toolkit.
-- **CAD-Ready Deliverables:** Captures clean **HUD-free AR measurement photos** (`PixelCopy` + vector badge compositing) and exports scenes to **AutoCAD `DXF`**, **Technical `PDF` Blueprints**, **Annotated `PNG`**, **`CSV` Schedules**, and **`JSON` Archives**.
+**Ruler AR v2.1** (`com.ruler.ar`) opens directly into **Zero-Tap `Auto Object 3D` Mode** — simply point your phone camera at any physical object (a shipping box, chair, pedestal, cylindrical vase/planter, framed wall art, window, or door) and its **3D bounding wireframe, edge dimension capsules (`0.80m`), and stacked `P=` (Perimeter), `S=` (Surface Area), `H=` (Height), `V=` (Volume) telemetry pills** appear automatically **without clicking the screen**:
+
+- **3-Tier Hybrid Zero-Tap Vision (`ArObjectAutoScanner` + `AutoDimensionSolver`):**
+  1. **ML Kit On-Device Multi-Object Tracker + 16-Ray Radial Sobel Contour Segmenter:** Detects both everyday 3D objects and flat architectural boundaries (paintings, doors, windows, tabletops) in `< 1 ms` frame copies without starving ARCore's 60 FPS camera pipeline, while scoring radial symmetry to distinguish **12-rib 3D Cylinders** from **3D Cuboids** and **2D Wall Frames**.
+  2. **ARCore 16-Bit Depth PCA OBB + Ray-Plane Frustum Solver:** Uses covariance Principal Component Analysis (PCA) on elevated 3D depth points when Depth API is available, seamlessly falling back to ray-plane base projection + `extrudeAlongVerticalAxis` height solving on standard ARCore phones, smoothed by an Exponential Moving Average (`AutoDetectionStabilizer`).
+  3. **Non-AR CameraX + ML Kit + IMU Auto-Object Scanner (`CameraAutoObjectScreen`):** Even on Android phones **without ARCore**, pointing the camera at an object automatically computes live 3D `W × D × H` and `P / S / H / V` telemetry via `CameraX ImageAnalysis` + `ImuLevelMonitor` tilt geometry.
+- **Hands-Free Smooth & Auto-Wall Modes:** Includes continuous **`Polyline Smooth`** and **`Poly Smooth`** freehand contour tracing plus **Hands-Free Auto-Wall Room Scanning** (blue architectural wall grid overlay + live 3D mini room maquette + 1-tap **"Generate Plan"**).
+- **Multi-Object 3D Scene & CAD Exports:** Tap `+` (or enable **Auto-Pin on Steady Hold** in Settings) to lock multiple objects simultaneously in one 3D scene, capture **HUD-free AR photos**, and export to **AutoCAD `DXF`**, **`PDF` Blueprints**, **`PNG`**, **`CSV`**, and **`JSON`**.
 
 ---
 
-## 2. Multi-Measurement 3D AR Studio (12 Tools)
+## 2. Multi-Measurement 3D AR Studio (15 Tools)
 
-| Category | Tool | Gesture Workflow (`+` Shutter & `✓` Finish) | Computed Telemetry |
+| Category | Tool | Gesture Workflow | Computed Telemetry |
 | :--- | :--- | :--- | :--- |
-| **Linear & Point** | **Line** | Tap `+` at start, aim at end, tap `+` | 3D Euclidean length + physical ruler ticks |
-| **Linear & Point** | **Polyline** | Tap `+` along multi-segment path, tap `✓` to finish | Per-segment lengths + cumulative path total |
-| **Linear & Point** | **Distance Meter** | Live continuous camera-to-surface range; tap `+` to drop pin | Live distance from phone lens to 3D surface |
-| **Linear & Point** | **Height** | Tap `+` on floor/base, tilt camera up to top, tap `+` | Gravity-aligned vertical height $\Delta y$ |
-| **Linear & Point** | **Angle** | Tap `+` on first arm, corner vertex, then second arm | Interior angle ($0^\circ\text{–}180^\circ$) + 3D visual arc |
-| **2D Shapes** | **Rectangle** | Tap corner 1, width corner 2, extend orthogonal depth, tap `+` | True $90^\circ$ Width $\times$ Depth, Perimeter, Area |
-| **2D Shapes** | **Circle** | Tap `+` at center, aim at outer edge, tap `+` | Radius, Diameter ($\varnothing$), Circumference, Area |
-| **2D Shapes** | **Polygon Area** | Tap $3+$ perimeter vertices (`✓` or magnetic loop-close snap) | Newell's 3D planar Area + closed Perimeter |
-| **3D Volumes** | **Box / Cube** | Place 3-tap $90^\circ$ base rectangle, tilt camera to extrude, tap `+` | $L \times W \times H$, Surface Area, Volume |
-| **3D Volumes** | **Cylinder** | Tap center & radius edge, tilt camera to extrude height, tap `+` | $\varnothing \times H$, Surface Area, Volume |
-| **3D Volumes** | **3D Poly Volume** | Trace irregular base polygon (`✓`), tilt to extrude, tap `+` | Base Area, Extruded Height, Prism Volume |
-| **Room Planner** | **Room Floor Plan** | Trace floor-to-wall corners (`✓`), tilt to ceiling, tap `+` | Floor Area, Perimeter, Gross/Net Wall Area, Doors/Windows, Volume |
+| **Auto AI (Default)** | **Auto Object 3D** | **Zero clicks:** simply point camera at any box, cylinder, or wall frame (tap `+` to pin) | Live edge capsules + stacked `P=`, `S=`, `H=`, `V=` |
+| **Linear & Smooth** | **Line & Height** | Tap `+` at start, aim at end, tap `+` | 3D Euclidean length + physical ruler ticks |
+| **Linear & Smooth** | **Polyline** | Tap `+` along multi-segment path, tap `✓` to finish | Per-segment lengths + cumulative path total |
+| **Linear & Smooth** | **Polyline Smooth** | Tap `+` once, then glide phone continuously along curved path (`✓` to finish) | Smooth freehand curved length |
+| **Linear & Smooth** | **Distance** | Live continuous camera-to-surface range; tap `+` to drop pin | Live distance from phone lens to 3D surface |
+| **Linear & Smooth** | **Height** | Tap `+` on floor/base, tilt camera up to top, tap `+` | Gravity-aligned vertical height $\Delta y$ |
+| **Linear & Smooth** | **Angle** | Tap `+` on first arm, corner vertex, then second arm | Interior angle ($0^\circ\text{–}180^\circ$) + 3D visual arc |
+| **2D Shapes** | **Rectangle** | Tap corner 1, width corner 2, extend orthogonal depth, tap `+` | All 4 edge pills + `P=` Perimeter + `S=` Area |
+| **2D Shapes** | **Circle** | Tap `+` at center, aim at outer edge, tap `+` | Radius pill + `P=` Circumference + `S=` Area |
+| **2D Shapes** | **Poly** | Tap $3+$ perimeter vertices (`✓` or magnetic loop-close snap) | Edge pills + `P=` Perimeter + `S=` Area |
+| **2D Shapes** | **Poly Smooth** | Tap `+` once, glide phone around irregular shape, tap `✓` to close | Smooth irregular planar `P=` & `S=` |
+| **3D Volumes** | **Cube / Volume** | Place 3-tap $90^\circ$ base rectangle, tilt camera to extrude, tap `+` | Top & height edge pills + `P=`, `S=`, `H=`, `V=` |
+| **3D Volumes** | **Cylinder** | Tap center & radius edge, tilt camera to extrude 12-rib cage, tap `+` | Radius pill + `P=`, `S=`, `H=`, `V=` |
+| **3D Volumes** | **Volume Smooth** | Trace irregular base polygon (`✓`), tilt to extrude, tap `+` | `P=`, `S=`, `H=`, `V=` prism metrics |
+| **Room Planner** | **Walls & Floor Plan** | **Zero-tap pan** across walls + tap **Generate Plan** (or tap `+` manually at corners) | Blue wall grid, 3D mini maquette, 2D/3D CAD Plan |
 
 ---
 
@@ -79,25 +86,30 @@ All spatial math lives in pure, framework-free Kotlin inside `com.ruler.ar.domai
    - Evaluates snaps in strict priority order with tactile haptic confirmation:
      `CLOSE_LOOP` (`6.8 cm`) $\rightarrow$ `VERTEX` (`5.5 cm`) $\rightarrow$ `MIDPOINT` (`3.5 cm`) $\rightarrow$ `RIGHT_ANGLE` ($90^\circ \pm 5^\circ$) $\rightarrow$ `VERTICAL` / `HORIZONTAL` (`3.5 cm`).
 
+5. **PCA Oriented 3D Bounding Box & Unified `P / S / H / V` Telemetry (`AutoDimensionSolver`):**
+   - Fits rotated 3D cuboids to elevated depth clusters via 2D `(x, z)` covariance principal orientation $\theta = \frac{1}{2}\operatorname{atan2}(2\Sigma_{xz},\, \Sigma_{xx} - \Sigma_{zz})$ and 92nd-percentile elevation height, switching automatically to a **12-rib 3D Cylinder** when radial symmetry $\ge 0.62$.
+   - Computes unified wireframe telemetry matching AR Ruler 3D: for a box $(W, D, H)$, total 12-edge perimeter $P = 4(W + D + H)$, 6-face surface area $S = 2(WD + WH + DH)$, height $H$, and volume $V = WDH$.
+
 ---
 
-## 4. Room Floor Planner — 2D CAD Blueprint & 3D Isometric Orbit
+## 4. Room Floor Planner — Hands-Free Wall Scan, 2D CAD & 3D Isometric
 
 ![Room Floor Planner 2D Blueprint & 3D Isometric](docs/assets/room-planner-cad-iso.svg)
 
-Completing a **Room Floor Plan** in AR opens the interactive **Room Plan Designer**:
+Selecting **Walls & Floor Plan** scans vertical wall planes automatically as you pan around a room (displaying a translucent blue architectural grid and live miniature 3D room maquette) and lets you tap **Generate Plan** (or place manual corners) to open the interactive **Room Plan Designer**:
 - **2D CAD Blueprint Tab:** Pinch-to-zoom and pan architectural blueprint displaying wall numbers (`W1..Wn`), wall lengths, quarter-circle **Door swing arcs**, double-glazed **Window casing symbols**, and floor area/perimeter stamps.
 - **3D Isometric Orbit Tab:** Drag horizontally/vertically to orbit a 3D shaded room model showing translucent walls, ceiling rim, and 3D cyan/amber door and window cutouts.
 - **Doors, Windows & Net Paintable Wall Schedule:** Add doors or windows on any wall (`width`, `height`, `offset`, `sillHeight`) and adjust ceiling height in real time to calculate **Gross Wall Area**, **Opening Cutouts**, **Net Paintable Wall Area**, and **Room Volume**.
 
 ---
 
-## 5. Unified 5-Tool Precision Utility Suite (All Devices + Non-AR Fallback)
+## 5. Unified 6-Tool Precision Utility Suite (All Devices + Non-AR Fallback)
 
 ![Unified 5-Tool Precision Utility Suite](docs/assets/utility-toolkit-suite.svg)
 
-Accessible anytime from the AR Studio's **All-Tools Drawer** (and automatically selected on devices without ARCore):
+Accessible anytime from the AR Studio's **Visual Tool Grid** (and automatically selected on devices without ARCore):
 
+0. **Auto Object Scan (`CameraAutoObjectScreen`):** Zero-tap CameraX + ML Kit + Sobel Contour + IMU Tilt 3D object dimensioner that wraps live 3D cuboids and 12-rib cylinders with yellow edge pills and stacked `P/S/H/V` badges on non-AR phones.
 1. **On-Screen 2D Physical Ruler:** Uses hardware `xdpi`/`ydpi` scaled by an interactive **ISO/IEC 7810 ID-1 Credit-Card Calibrator (`85.60 mm`)**, featuring simultaneous `mm`/`cm` and `1/16"` edge graduations, **1D Dual Hairline Calipers**, and **2D XY Object Box** calipers.
 2. **Photo Ruler (2D Reference Scale):** Snap a high-res photo via CameraX `ImageCapture` or import from the Android Photo Picker (`ExifInterface` auto-rotation), align the draggable **Amber Reference Bar** (`Credit Card`, `A4`, `US Letter`, `US Bill`, `Standard Door`, `1m Stick`, or `Custom`), and measure multiple Lines, Polylines, Angles, and Polygon Areas with isotropic aspect-ratio scaling.
 3. **Spirit & Laser Level:** 2D circular bullseye table level, vertical plumb indicator, live **CameraX Laser Cross-Level** overlay, **Hold** lock, and **`0.0°` Tare** surface zeroing.
@@ -113,15 +125,18 @@ Accessible anytime from the AR Studio's **All-Tools Drawer** (and automatically 
 ```mermaid
 flowchart TD
     Widgets["Glance Home Widget & App Icon Shortcuts"] --> Main["MainActivity (SingleTop Deep-Link Router)"]
-    Main --> AR["AR Studio (12 3D Tools + Corner Loupe + Clean Snapshots)"]
+    Main --> AR["AR Studio (15 3D Tools + Zero-Tap AI + Clean Snapshots)"]
     Main --> RoomUI["Room Plan Designer (2D CAD Blueprint & 3D Isometric Orbit)"]
-    Main --> Tools["Unified Utility Suite (2D Ruler, Photo, Level, Protractor, Trig)"]
+    Main --> Tools["Unified 6-Tool Utility Suite (Auto Camera, 2D Ruler, Photo, Level, Protractor, Trig)"]
     Main --> ProjUI["Projects Workspace & Studio Settings"]
 
     AR --> ArVM["ArStudioViewModel"]
     Tools --> ToolVM["ToolkitHubViewModel"]
     ProjUI --> ProjVM["ProjectsViewModel & SettingsViewModel"]
 
+    ArVM --> Vision["ArObjectAutoScanner (ML Kit + 16-Ray Sobel + Depth/Plane Fusion)"]
+    ToolVM --> Vision
+    Vision --> AutoMath["AutoDimensionSolver (PCA OBB, Ray-Plane, EMA Stabilizer)"]
     ArVM --> Engine["SpatialGeometryEngine (Ray Extrusion, 90 deg Projection, Snapping)"]
     ToolVM --> Calib["ScreenRulerCalculator, PhotoScaleCalculator & TrigCalculator"]
     ArVM --> UnitFmt["ProUnitFormatter (BigDecimal Units, Fractions, 3D Ticks)"]
@@ -134,22 +149,26 @@ flowchart TD
     ProjVM --> Export["ProExporter & DxfCadGenerator (PDF, PNG, DXF, CSV, JSON)"]
 
     Repos --> RoomV2["Room DB v2 (projects + saved_scenes + MIGRATION_1_2)"]
-    Repos --> DS["Preferences DataStore (Units, Beam Colors, DPI Calibration)"]
+    Repos --> DS["Preferences DataStore (Units, Beam Colors, Auto-Pin, DPI)"]
 ```
 
-### 6.2 Two-Phase AR Drafting State Machine
+### 6.2 Zero-Tap & Two-Phase AR Drafting State Machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> IdleScene: Select ArTool
+    [*] --> ZeroTapAutoScan: Launch App (Default AUTO_OBJECT)
+
+    ZeroTapAutoScan --> ZeroTapAutoScan: Point at Object (Live 3D Box / Cylinder + P/S/H/V)
+    ZeroTapAutoScan --> ZeroTapAutoScan: Tap + or Steady-Hold Auto-Pin (Commits SceneItem)
+    ZeroTapAutoScan --> IdleScene: Select Manual / Smooth / Room Tool
 
     IdleScene --> PlacingBase: Tap + on 3D Surface
-    PlacingBase --> PlacingBase: Additional Base Vertices (+)
-    PlacingBase --> IdleScene: Auto-Commit 2D Item (Line / Angle / Rect / Circle / Polygon)
+    PlacingBase --> PlacingBase: Tap + (or Glide Phone in Smooth Modes)
+    PlacingBase --> IdleScene: Auto-Commit 2D Item (Line / Angle / Rect / Circle / Poly)
 
-    PlacingBase --> ExtrudingHeight: Base Complete (Height / Box / Cylinder / 3D Poly / Room Plan)
+    PlacingBase --> ExtrudingHeight: Base Complete (Height / Cube / Cylinder / Poly 3D / Room)
     ExtrudingHeight --> ExtrudingHeight: Live Camera-Ray Vertical Axis Intersection
-    ExtrudingHeight --> IdleScene: Tap + to Lock Height & Commit 3D Item
+    ExtrudingHeight --> IdleScene: Tap ✓ to Lock Height & Commit 3D Item
 
     IdleScene --> PinDragging: Drag Existing Vertex Pin
     PinDragging --> IdleScene: Release Finger (Updates SceneItem in-place)
@@ -204,8 +223,8 @@ erDiagram
 
 ## 8. Home Screen Glance Widget & App Icon Shortcuts
 
-Ruler AR v2.0 ships with both a **Resizable Jetpack Glance Home Screen Widget** (`RulerQuickToolsWidget`) and **Static App Icon Long-Press Shortcuts** (`res/xml/shortcuts.xml`) providing 1-tap deep-link entry into:
-- **AR Tape** (`launch_target = ar_tape`)
+Ruler AR v2.1 ships with both a **Resizable Jetpack Glance Home Screen Widget** (`RulerQuickToolsWidget`) and **Static App Icon Long-Press Shortcuts** (`res/xml/shortcuts.xml`) providing 1-tap deep-link entry into:
+- **AR Tape / Auto Object 3D** (`launch_target = ar_tape`)
 - **Room Plan 3D** (`launch_target = room_plan`)
 - **On-Screen 2D Ruler** (`launch_target = screen_ruler`)
 - **Photo Ruler** (`launch_target = photo_ruler`)
@@ -218,18 +237,20 @@ Ruler AR v2.0 ships with both a **Resizable Jetpack Glance Home Screen Widget** 
 ```text
 d:\Projects\Ruler
 ├── .agents/skills/
-│   ├── ruler-ar-architecture/SKILL.md       # Clean Architecture, 12-tool state machines & math contracts
-│   └── ruler-ar-build-and-deploy/SKILL.md   # JDK 17 build, R8 checklist & ADB deep-link verification
+│   ├── ruler-ar-architecture/SKILL.md       # Clean Architecture, Zero-Tap vision & 15-tool state machines
+│   └── ruler-ar-build-and-deploy/SKILL.md   # JDK 17 build, ML Kit/Glance R8 checklist & ADB verification
 ├── docs/assets/
-│   ├── hero-banner.svg                      # v2.0 Studio hero banner illustration
+│   ├── hero-banner.svg                      # v2.1 Studio hero banner illustration
+│   ├── zero-tap-auto-scan.svg               # Zero-tap 3D cuboid, 12-rib cylinder & auto-wall schematic
 │   ├── spatial-extrusion-math.svg           # Camera-ray extrusion, 90° projection & 3D ticks schematic
 │   ├── room-planner-cad-iso.svg             # 2D CAD blueprint & 3D isometric room cutout schematic
-│   └── utility-toolkit-suite.svg            # 5-tool non-AR precision utility overview
+│   └── utility-toolkit-suite.svg            # Non-AR precision utility suite overview
 └── app/src/
     ├── main/java/com/ruler/ar/
     │   ├── domain/                          # Pure Kotlin (zero Android dependencies)
-    │   │   ├── model/SceneModels.kt         # Polymorphic @Serializable SceneItem & tool/unit models
+    │   │   ├── model/SceneModels.kt         # Polymorphic @Serializable SceneItem & Auto-Scan models
     │   │   ├── math/SpatialGeometryEngine.kt# 3D geometry, ray extrusion, quaternions & magnetic snap
+    │   │   ├── math/AutoDimensionSolver.kt  # PCA 3D OBB, ray-plane solver, P/S/H/V telemetry & EMA
     │   │   ├── math/UtilityCalculators.kt   # Screen DPI card calibration & isotropic Photo Ruler scale
     │   │   ├── math/TrigCalculator.kt       # Non-AR IMU tilt rangefinder math
     │   │   ├── format/ProUnitFormatter.kt   # BigDecimal unit/fraction formatter & tick spacing engine
@@ -240,19 +261,20 @@ d:\Projects\Ruler
     │   │   ├── local/                       # Room v2 (ProjectEntity, SavedSceneEntity, MIGRATION_1_2)
     │   │   ├── preferences/                 # Jetpack DataStore (UserPreferencesRepository)
     │   │   ├── repository/ProjectRepositoryImpl.kt
+    │   │   ├── vision/ArObjectAutoScanner.kt# ML Kit + 16-ray Sobel + ARCore Depth/Plane auto-scanner
     │   │   ├── sensor/ImuLevelMonitor.kt    # Smoothed rotation-vector IMU stream
     │   │   └── export/ProExporter.kt        # PDF, PNG, DXF, CSV, JSON exporter
     │   ├── di/AppModule.kt                  # Hilt Singleton bindings
     │   ├── ui/
-    │   │   ├── ar/                          # ArStudioScreen, ViewModel, 3D Filament & 2D Canvas renderers
+    │   │   ├── ar/                          # ArStudioScreen (3-col grid), ViewModel, 3D & 2D HUD renderers
     │   │   ├── roomplan/                    # RoomPlanDesignerScreen (2D Blueprint + 3D Isometric Orbit)
-    │   │   ├── tools/                       # On-Screen Ruler, Photo Ruler, Level, Protractor, IMU Trig
+    │   │   ├── tools/                       # Auto Camera Object, 2D Ruler, Photo Ruler, Level, Protractor, Trig
     │   │   ├── projects/                    # ProjectsWorkspaceScreen & ProjectsViewModel
     │   │   ├── settings/                    # SettingsScreen & SettingsViewModel
-    │   │   └── theme/Theme.kt               # Dark Glassmorphic + Vivid Orange (#FF6D00) palette
+    │   │   └── theme/Theme.kt               # Dark Glassmorphic + Tape Yellow (#FFD600) & Violet (#6366F1)
     │   ├── widget/RulerQuickToolsWidget.kt  # Jetpack Glance Home Screen Quick-Tools Widget
     │   └── MainActivity.kt                  # SingleTop NavHost & widget/shortcut deep-link router
-    └── test/java/com/ruler/ar/domain/       # JUnit4 unit test suite (math, units, codec, DXF, trig)
+    └── test/java/com/ruler/ar/domain/       # JUnit4 unit tests (AutoDimension, Spatial, Units, Codec, DXF, Trig)
 ```
 
 ---

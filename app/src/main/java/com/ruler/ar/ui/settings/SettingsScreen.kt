@@ -81,6 +81,7 @@ class SettingsViewModel @Inject constructor(
     fun setZoomLoupe(enabled: Boolean) = viewModelScope.launch { prefs.setZoomLoupeEnabled(enabled) }
     fun setRulerTicks(enabled: Boolean) = viewModelScope.launch { prefs.setShowRulerTicks(enabled) }
     fun setHaptics(enabled: Boolean) = viewModelScope.launch { prefs.setHapticsEnabled(enabled) }
+    fun setAutoPinSteady(enabled: Boolean) = viewModelScope.launch { prefs.setAutoPinSteadyHold(enabled) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -203,7 +204,13 @@ fun SettingsScreen(
 
             // 5. Precision HUD & Tactile Toggles
             item {
-                SettingsGroupCard("Precision HUD & Feedback") {
+                SettingsGroupCard("Zero-Tap Auto-Scan & HUD") {
+                    ToggleRow(
+                        title = "Auto-Pin on Steady Hold",
+                        subtitle = "Automatically pin detected 3D objects to the scene when holding steady for 1.5s",
+                        checked = settings.autoPinSteadyHold,
+                        onCheckedChange = viewModel::setAutoPinSteady
+                    )
                     ToggleRow(
                         title = "Tape Graduation Tick Marks",
                         subtitle = "Render physical mm/cm/inch tick marks along AR beams",

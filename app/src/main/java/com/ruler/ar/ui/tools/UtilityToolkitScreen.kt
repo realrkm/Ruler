@@ -196,6 +196,14 @@ fun UtilityToolkitScreen(
                 .navigationBarsPadding()
         ) {
             when (uiState.activeTool) {
+                UtilityTool.AUTO_CAMERA_OBJECT -> CameraAutoObjectContent(
+                    autoScanner = viewModel.autoScanner,
+                    settings = uiState.settings,
+                    levelReading = uiState.levelReading,
+                    onSaveScene = { title, type, items ->
+                        viewModel.saveUtilityScene(title, type, items)
+                    }
+                )
                 UtilityTool.ON_SCREEN_RULER -> OnScreenRulerContent(
                     settings = uiState.settings,
                     onSaveCalibration = viewModel::saveDpiCalibration

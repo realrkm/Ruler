@@ -7,7 +7,6 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,34 +25,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Architecture
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.Hexagon
+import androidx.compose.material.icons.filled.PanoramaFishEye
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShareLocation
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -72,11 +76,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,27 +94,26 @@ import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.Plane
 import com.google.ar.core.Point
+import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
-import com.ruler.ar.domain.format.ProUnitFormatter
 import com.ruler.ar.domain.model.ArTool
-import com.ruler.ar.domain.model.ArToolCategory
 import com.ruler.ar.domain.model.Point3D
 import com.ruler.ar.domain.model.SceneItem
 import com.ruler.ar.domain.model.SnapType
 import com.ruler.ar.domain.model.TrackingQuality
 import com.ruler.ar.domain.model.UtilityTool
 import com.ruler.ar.domain.model.Vector3D
-import com.ruler.ar.ui.theme.RulerAmber
 import com.ruler.ar.ui.theme.RulerCyan
 import com.ruler.ar.ui.theme.RulerEmerald
 import com.ruler.ar.ui.theme.RulerGlassBorder
 import com.ruler.ar.ui.theme.RulerGlassSurface
 import com.ruler.ar.ui.theme.RulerObsidian
 import com.ruler.ar.ui.theme.RulerOrange
-import com.ruler.ar.ui.theme.RulerRed
 import com.ruler.ar.ui.theme.RulerSlateSurface
-import com.ruler.ar.ui.theme.RulerTextPrimary
+import com.ruler.ar.ui.theme.RulerSummaryViolet
+import com.ruler.ar.ui.theme.RulerTapeYellow
 import com.ruler.ar.ui.theme.RulerTextSecondary
+import com.ruler.ar.ui.theme.RulerWallScanBlue
 import io.github.sceneview.ar.ARScene
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberMaterialLoader
@@ -118,7 +123,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArStudioScreen(
     viewModel: ArStudioViewModel,
@@ -159,7 +163,6 @@ fun ArStudioScreen(
         }
     }
 
-    // Haptic pulse when magnetic snap locks
     var prevSnap by remember { mutableStateOf(SnapType.NONE) }
     LaunchedEffect(uiState.activeSnapType) {
         if (uiState.settings.hapticsEnabled && uiState.activeSnapType != SnapType.NONE && prevSnap == SnapType.NONE) {
@@ -168,7 +171,7 @@ fun ArStudioScreen(
         prevSnap = uiState.activeSnapType
     }
 
-    // Check ARCore availability and route seamlessly to Unified Toolkit when ARCore is absent
+    // Route non-ARCore devices seamlessly into Zero-Tap Camera Auto-Object Mode!
     LaunchedEffect(Unit) {
         var avail = ArCoreApk.getInstance().checkAvailability(context)
         if (avail.isTransient) {
@@ -176,7 +179,7 @@ fun ArStudioScreen(
             avail = ArCoreApk.getInstance().checkAvailability(context)
         }
         if (!avail.isSupported) {
-            onOpenUtilityTool(UtilityTool.IMU_TRIG)
+            onOpenUtilityTool(UtilityTool.AUTO_CAMERA_OBJECT)
         }
     }
 
@@ -191,17 +194,14 @@ fun ArStudioScreen(
     var viewportWidth by remember { mutableIntStateOf(1) }
     var viewportHeight by remember { mutableIntStateOf(1) }
     var latestFrame by remember { mutableStateOf<Frame?>(null) }
+    var latestSession by remember { mutableStateOf<Session?>(null) }
     var projector by remember { mutableStateOf<WorldScreenProjector?>(null) }
 
-    var showToolSheet by remember { mutableStateOf(false) }
+    var showVisualToolGrid by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveTitle by remember { mutableStateOf("") }
     var saveNotes by remember { mutableStateOf("") }
     var capturedSnapshotPath by remember { mutableStateOf<String?>(null) }
-    var renamingItem by remember { mutableStateOf<SceneItem?>(null) }
-    var renameText by remember { mutableStateOf("") }
-    var showProjectSheet by remember { mutableStateOf(false) }
-    var newProjectName by remember { mutableStateOf("") }
 
     val engine = rememberEngine()
     val materialLoader = rememberMaterialLoader(engine)
@@ -229,6 +229,7 @@ fun ArStudioScreen(
 
     val scene3DNodes = remember(
         uiState.sceneItems,
+        uiState.liveAutoObject,
         uiState.selectedItemId,
         uiState.activeTool,
         uiState.draftPoints,
@@ -240,6 +241,7 @@ fun ArStudioScreen(
             engine = engine,
             palette = palette,
             items = uiState.sceneItems,
+            liveAutoItem = uiState.liveAutoObject?.previewItem,
             selectedItemId = uiState.selectedItemId,
             activeTool = uiState.activeTool,
             draftPoints = uiState.draftPoints,
@@ -266,7 +268,7 @@ fun ArStudioScreen(
             modifier = Modifier.fillMaxSize(),
             engine = engine,
             materialLoader = materialLoader,
-            planeRenderer = true,
+            planeRenderer = uiState.activeTool != ArTool.ROOM_PLAN,
             childNodes = allChildNodes,
             sessionConfiguration = { session, config ->
                 config.planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
@@ -280,6 +282,7 @@ fun ArStudioScreen(
                 viewModel.onArSessionFailed(ex.localizedMessage ?: "ARCore session could not start.")
             },
             onSessionUpdated = { session, frame ->
+                latestSession = session
                 latestFrame = frame
                 val depthSupported = session.isDepthModeSupported(Config.DepthMode.AUTOMATIC)
                 val cam = frame.camera
@@ -292,7 +295,7 @@ fun ArStudioScreen(
                 val camPose = cam.displayOrientedPose
                 val camOrigin = Point3D(camPose.tx(), camPose.ty(), camPose.tz())
                 val zAxis = FloatArray(3)
-                camPose.getTransformedAxis(2, -1f, zAxis, 0) // -Z is forward camera ray
+                camPose.getTransformedAxis(2, -1f, zAxis, 0)
                 val camRayDir = Vector3D(zAxis[0], zAxis[1], zAxis[2])
 
                 var hitPoint: Point3D? = null
@@ -318,7 +321,33 @@ fun ArStudioScreen(
                         }
                         surfaceNormal = Vector3D(yAxis[0], yAxis[1], yAxis[2])
                     }
+
+                    // Run Zero-Tap ML Kit + Sobel background frame copy when in AUTO_OBJECT mode
+                    if (uiState.activeTool == ArTool.AUTO_OBJECT) {
+                        val copied = viewModel.autoScanner.tryCaptureCameraCopy(frame, rotationDegrees = 90)
+                        if (copied != null) {
+                            scope.launch(Dispatchers.Default) {
+                                viewModel.autoScanner.analyzeCopiedFrame(copied)
+                            }
+                        }
+                    }
                 }
+
+                val liveAutoDetected = if (uiState.activeTool == ArTool.AUTO_OBJECT) {
+                    viewModel.autoScanner.resolveLive3DAutoObject(
+                        frame = frame,
+                        viewportWidth = viewportWidth,
+                        viewportHeight = viewportHeight,
+                        cameraOrigin = camOrigin,
+                        centerHitPoint = hitPoint,
+                        centerSurfaceNormal = surfaceNormal,
+                        beamColorHex = uiState.settings.beamColor.hex
+                    )
+                } else null
+
+                val scannedWalls = if (uiState.activeTool == ArTool.ROOM_PLAN) {
+                    viewModel.autoScanner.extractAutoScannedWalls(session)
+                } else emptyList()
 
                 projector = WorldScreenProjector.fromFrame(frame, viewportWidth, viewportHeight)
                 viewModel.updateFrameTracking(
@@ -327,16 +356,19 @@ fun ArStudioScreen(
                     cameraOrigin = camOrigin,
                     cameraRayDir = camRayDir,
                     rawHitPoint = hitPoint,
-                    rawSurfaceNormal = surfaceNormal
+                    rawSurfaceNormal = surfaceNormal,
+                    liveAutoDetected = liveAutoDetected,
+                    scannedWalls = scannedWalls
                 )
             }
         )
 
-        // 2D Projected AR Overlay (Fills, Ticks, Pins, Floating Badges)
+        // 2D Overlay (Yellow Edge Pills, Violet P/S/H/V Stacks, Auto-Wall Blue Grids, Broken-Arc Reticle)
         ArOverlay2DCanvas(
             projector = projector,
             uiState = uiState,
             onSelectBadgeItem = { id -> viewModel.selectSceneItem(id) },
+            onDeleteBadgeItem = { id -> viewModel.deleteSceneItem(id) },
             onStartPinDrag = { itemId, ptId, sx, sy ->
                 if (uiState.settings.hapticsEnabled) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -362,366 +394,97 @@ fun ArStudioScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Top Glassmorphic Studio Header + Live Headline Card
-        Column(
+        // Top HUD Header + Guidance Pill + Right Vertical Action Stack (Undo / Clear / Save / Projects / Settings)
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Left: Unit Quick-Toggle & Active Mode Pill
+            Surface(
+                onClick = viewModel::cycleQuickUnit,
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Black.copy(alpha = 0.52f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                modifier = Modifier.align(Alignment.TopStart)
             ) {
-                // Tracking & Active Project Pill
-                Surface(
-                    onClick = { showProjectSheet = true },
-                    shape = RoundedCornerShape(20.dp),
-                    color = RulerGlassSurface.copy(alpha = 0.90f),
-                    border = BorderStroke(1.dp, RulerGlassBorder)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        val dotColor = when (uiState.trackingQuality) {
-                            TrackingQuality.DEPTH_SUPPORTED, TrackingQuality.GOOD -> RulerEmerald
-                            TrackingQuality.PLANE_ONLY -> RulerCyan
-                            TrackingQuality.INITIALIZING -> RulerAmber
-                            TrackingQuality.UNAVAILABLE -> RulerRed
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(dotColor)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = uiState.activeProjectName,
-                            color = RulerTextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Quick Actions: Unit Cycle, Toolkit, Projects, Settings
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Surface(
-                        onClick = viewModel::cycleQuickUnit,
-                        shape = RoundedCornerShape(20.dp),
-                        color = RulerGlassSurface.copy(alpha = 0.90f),
-                        border = BorderStroke(1.dp, RulerOrange.copy(alpha = 0.65f))
-                    ) {
-                        Text(
-                            text = uiState.settings.lengthUnit.symbol,
-                            color = RulerOrange,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    GlassIconButton(
-                        icon = Icons.Default.Apps,
-                        contentDescription = "Utility Toolkit",
-                        tint = RulerCyan,
-                        onClick = { showToolSheet = true }
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (uiState.reticleWorldPoint != null) RulerEmerald else RulerTapeYellow
+                            )
                     )
-                    GlassIconButton(
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "${uiState.activeTool.shortLabel} • ${uiState.settings.lengthUnit.symbol}",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // Center Floating Toast / Live Headline Pill (matches dark translucent pill in vid_2.mp4 00:01)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color.Black.copy(alpha = 0.62f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 42.dp)
+            ) {
+                Text(
+                    text = uiState.liveHeadline,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
+
+            // Right Vertical Floating Circles (Settings, Projects, Save, Clear ✂, Undo ↶ — matches vid_4.mp4!)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FloatingVioletCircleButton(
                         icon = Icons.Default.FolderOpen,
                         contentDescription = "Projects",
                         onClick = onOpenProjects
                     )
-                    GlassIconButton(
+                    FloatingVioletCircleButton(
                         icon = Icons.Default.Settings,
                         contentDescription = "Settings",
                         onClick = onOpenSettings
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Primary Live Readout Banner
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = RulerGlassSurface.copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, Color(uiState.settings.beamColor.hex.toInt()).copy(alpha = 0.6f))
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = uiState.liveHeadline,
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (uiState.activeSnapType != SnapType.NONE) {
-                            "Magnet: ${uiState.activeSnapType.label} • ${uiState.activeTool.label}"
-                        } else {
-                            uiState.activeTool.guidance
-                        },
-                        color = if (uiState.activeSnapType != SnapType.NONE) RulerEmerald else RulerTextSecondary,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-
-            // Scene Items Chip Strip (multi-measurement selection, rename, delete, Room Plan Blueprint jump)
-            AnimatedVisibility(visible = uiState.sceneItems.isNotEmpty()) {
-                LazyRow(
-                    contentPadding = PaddingValues(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(uiState.sceneItems, key = { it.id }) { item ->
-                        val isSel = item.id == uiState.selectedItemId
-                        Surface(
-                            onClick = { viewModel.selectSceneItem(item.id) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isSel) RulerEmerald.copy(alpha = 0.25f) else RulerGlassSurface.copy(alpha = 0.85f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSel) RulerEmerald else RulerGlassBorder
-                            )
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "${item.label}: ${ProUnitFormatter.summarizeItem(item, uiState.settings)}",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
-                                )
-                                if (item is SceneItem.RoomPlan) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Architecture,
-                                        contentDescription = "Open Blueprint",
-                                        tint = RulerCyan,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable { onOpenRoomPlannerSheet(item.id) }
-                                    )
-                                }
-                                if (isSel) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = "Rename",
-                                        tint = RulerCyan,
-                                        modifier = Modifier
-                                            .size(15.dp)
-                                            .clickable {
-                                                renamingItem = item
-                                                renameText = item.label
-                                            }
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "Delete",
-                                        tint = RulerRed,
-                                        modifier = Modifier
-                                            .size(15.dp)
-                                            .clickable { viewModel.deleteSceneItem(item.id) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Precision Corner Zoom Loupe (Top-Start below header)
-        PrecisionCornerLoupe(
-            uiState = uiState,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(start = 14.dp, top = 132.dp)
-        )
-
-        // Room Plan Quick Action Pill when a Room Plan exists in scene
-        val latestRoomId = uiState.latestRoomPlanId
-        if (latestRoomId != null) {
-            Surface(
-                onClick = { onOpenRoomPlannerSheet(latestRoomId) },
-                shape = RoundedCornerShape(24.dp),
-                color = RulerCyan.copy(alpha = 0.22f),
-                border = BorderStroke(1.dp, RulerCyan),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(end = 14.dp, top = 138.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                ) {
-                    Icon(Icons.Default.Architecture, contentDescription = null, tint = RulerCyan, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("2D/3D Blueprint & Doors", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        // Bottom Controls Dock: Quick Tool Strip + Shutter Row
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Horizontal Quick-Switch Strip of all 12 AR Tools
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(ArTool.entries) { tool ->
-                    val selected = tool == uiState.activeTool
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            if (uiState.settings.hapticsEnabled) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            viewModel.selectTool(tool)
-                        },
-                        label = {
-                            Text(
-                                text = tool.shortLabel,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = RulerGlassSurface.copy(alpha = 0.88f),
-                            labelColor = RulerTextSecondary,
-                            selectedContainerColor = RulerOrange.copy(alpha = 0.28f),
-                            selectedLabelColor = Color.White
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = RulerGlassBorder,
-                            selectedBorderColor = RulerOrange
-                        )
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Primary Action Dock: Undo / Redo / Clear | Center `+` & `✓` | Clean Camera Snap & Save
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlassIconButton(
+                FloatingVioletCircleButton(
+                    icon = Icons.Default.ContentCut,
+                    contentDescription = "Clear Scene",
+                    onClick = viewModel::clearAll
+                )
+                FloatingVioletCircleButton(
                     icon = Icons.AutoMirrored.Filled.Undo,
                     contentDescription = "Undo",
                     onClick = viewModel::undo
                 )
-                GlassIconButton(
-                    icon = Icons.AutoMirrored.Filled.Redo,
-                    contentDescription = "Redo",
-                    onClick = viewModel::redo
-                )
-
-                // Primary `+` Add Point / Extrude Confirm FAB
-                FloatingActionButton(
-                    onClick = {
-                        if (uiState.settings.hapticsEnabled) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
-                        viewModel.onAddPointClicked(
-                            onRoomPlanCompleted = { roomId -> onOpenRoomPlannerSheet(roomId) }
-                        )
-                    },
-                    shape = CircleShape,
-                    containerColor = RulerOrange,
-                    contentColor = Color.White,
-                    modifier = Modifier.size(66.dp)
-                ) {
-                    Icon(
-                        imageVector = if (uiState.draftPhase == DraftPhase.EXTRUDING_HEIGHT) Icons.Default.Check else Icons.Default.Add,
-                        contentDescription = "Add Point",
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-
-                // Conditional `✓` Complete Multi-Point Shape button OR Clean AR Photo Shutter
-                if (uiState.canCompleteDraftShape) {
-                    FloatingActionButton(
+                if (uiState.sceneItems.isNotEmpty() || uiState.liveAutoObject != null) {
+                    FloatingVioletCircleButton(
+                        icon = Icons.Default.Save,
+                        contentDescription = "Save Scene",
+                        tint = RulerTapeYellow,
                         onClick = {
-                            if (uiState.settings.hapticsEnabled) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                            viewModel.onCompleteDraftShape()
-                        },
-                        shape = CircleShape,
-                        containerColor = RulerEmerald,
-                        contentColor = Color.White,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = "Finish Shape")
-                    }
-                } else {
-                    GlassIconButton(
-                        icon = Icons.Default.CameraAlt,
-                        contentDescription = "Clean AR Snapshot",
-                        tint = RulerCyan,
-                        onClick = {
-                            val act = context.findHostActivity() ?: return@GlassIconButton
-                            scope.launch {
-                                val snapsDir = File(context.filesDir, "snapshots")
-                                val path = withContext(Dispatchers.Default) {
-                                    CleanArSnapshotCapturer.captureCleanSnapshot(
-                                        activity = act,
-                                        projector = projector,
-                                        uiState = uiState,
-                                        outputDir = snapsDir
-                                    )
-                                }
-                                if (path != null) {
-                                    capturedSnapshotPath = path
-                                    viewModel.showStatus("Captured clean AR measurement photo")
-                                }
-                            }
-                        }
-                    )
-                }
-
-                // Save Scene to Project OR Clear All
-                GlassIconButton(
-                    icon = Icons.Default.Save,
-                    contentDescription = "Save Scene",
-                    tint = RulerEmerald,
-                    onClick = {
-                        if (uiState.sceneItems.isEmpty()) {
-                            viewModel.showStatus("Place at least one measurement before saving")
-                        } else {
                             val act = context.findHostActivity()
                             scope.launch {
                                 if (act != null && capturedSnapshotPath == null) {
@@ -738,16 +501,167 @@ fun ArStudioScreen(
                                 showSaveDialog = true
                             }
                         }
-                    }
-                )
-
-                GlassIconButton(
-                    icon = Icons.Default.DeleteOutline,
-                    contentDescription = "Clear Scene",
-                    tint = RulerRed,
-                    onClick = viewModel::clearAll
-                )
+                    )
+                }
             }
+        }
+
+        // Precision Corner Zoom Loupe when dragging pins or magnetic snapping
+        PrecisionCornerLoupe(
+            uiState = uiState,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(start = 14.dp, top = 104.dp)
+        )
+
+        // Bottom Dock: Auto-Room Mini 3D Maquette + [Shutter Ring] [+ / ✓ Yellow Circle] [Active Tool Grid Button]
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 28.dp, vertical = 18.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Auto-Scanned Room 3D Mini Maquette + "Generate Plan" Button (matches vid_1.mp4!)
+            if (uiState.activeTool == ArTool.ROOM_PLAN && uiState.autoScannedWalls.isNotEmpty()) {
+                Mini3DRoomMaquette(walls = uiState.autoScannedWalls)
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = {
+                        val s = latestSession
+                        val built = if (s != null) viewModel.autoScanner.buildAutoRoomPlanFromSession(s) else null
+                        if (built != null) {
+                            viewModel.commitAutoScannedRoom(built.first, built.second) { roomId ->
+                                onOpenRoomPlannerSheet(roomId)
+                            }
+                        } else {
+                            viewModel.showStatus("Pan across at least 2 walls and the floor to generate plan")
+                        }
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = RulerWallScanBlue)
+                ) {
+                    Icon(Icons.Default.Architecture, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Generate Plan", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            } else if (uiState.latestRoomPlanId != null) {
+                Surface(
+                    onClick = { onOpenRoomPlannerSheet(uiState.latestRoomPlanId!!) },
+                    shape = RoundedCornerShape(50),
+                    color = RulerSummaryViolet.copy(alpha = 0.92f),
+                    modifier = Modifier.padding(bottom = 10.dp)
+                ) {
+                    Text(
+                        text = "Open 2D/3D Floor Plan",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            // Iconic 3-Button Camera Bar ([Shutter Ring]  [Yellow + / ✓]  [Tool Mode Icon])
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left: Clean Photo Capture Shutter Ring
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(CircleShape)
+                        .border(3.dp, Color.White, CircleShape)
+                        .padding(5.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.32f))
+                        .clickable {
+                            val act = context.findHostActivity() ?: return@clickable
+                            scope.launch {
+                                val snapsDir = File(context.filesDir, "snapshots")
+                                val path = withContext(Dispatchers.Default) {
+                                    CleanArSnapshotCapturer.captureCleanSnapshot(
+                                        activity = act,
+                                        projector = projector,
+                                        uiState = uiState,
+                                        outputDir = snapsDir
+                                    )
+                                }
+                                if (path != null) {
+                                    capturedSnapshotPath = path
+                                    viewModel.saveCurrentScene(snapshotPath = path)
+                                }
+                            }
+                        }
+                ) {}
+
+                // Center: Vibrant Yellow `+` / `✓` Circle Button
+                val showCheckIcon = uiState.draftPhase == DraftPhase.EXTRUDING_HEIGHT || uiState.canCompleteDraftShape
+                FloatingActionButton(
+                    onClick = {
+                        if (uiState.settings.hapticsEnabled) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        if (uiState.canCompleteDraftShape) {
+                            viewModel.onCompleteDraftShape()
+                        } else {
+                            viewModel.onAddPointClicked(
+                                onRoomPlanCompleted = { roomId -> onOpenRoomPlannerSheet(roomId) }
+                            )
+                        }
+                    },
+                    shape = CircleShape,
+                    containerColor = RulerTapeYellow,
+                    contentColor = Color(0xFF111827),
+                    modifier = Modifier.size(70.dp)
+                ) {
+                    Icon(
+                        imageVector = if (showCheckIcon) Icons.Default.Check else Icons.Default.Add,
+                        contentDescription = if (showCheckIcon) "Finish" else "Pin / Add Point",
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+
+                // Right: Active Tool Mode Circle Button (opens 3-column visual icon grid!)
+                Surface(
+                    onClick = { showVisualToolGrid = true },
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.24f),
+                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f)),
+                    modifier = Modifier.size(58.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = iconForArTool(uiState.activeTool),
+                            contentDescription = "Switch Tool",
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Full-Screen Dark-Blurred 3-Column Visual Tool Grid Overlay (matches vid_2.mp4 00:00!)
+        if (showVisualToolGrid) {
+            VisualToolGridOverlay(
+                activeTool = uiState.activeTool,
+                onSelectArTool = { tool ->
+                    viewModel.selectTool(tool)
+                    showVisualToolGrid = false
+                },
+                onSelectUtilityTool = { util ->
+                    showVisualToolGrid = false
+                    onOpenUtilityTool(util)
+                },
+                onDismiss = { showVisualToolGrid = false }
+            )
         }
 
         SnackbarHost(
@@ -755,138 +669,10 @@ fun ArStudioScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 140.dp)
+                .padding(bottom = 112.dp)
         )
     }
 
-    // All-Tools Suite Drawer (12 AR Tools + 5 Unified Non-AR Utility Tools)
-    if (showToolSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showToolSheet = false },
-            containerColor = RulerObsidian
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("AR & Utility Measurement Suite", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-
-                ArToolCategory.entries.forEach { cat ->
-                    Text(cat.label, color = RulerOrange, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(ArTool.entries.filter { it.category == cat }) { tool ->
-                            FilterChip(
-                                selected = tool == uiState.activeTool,
-                                onClick = {
-                                    viewModel.selectTool(tool)
-                                    showToolSheet = false
-                                },
-                                label = { Text(tool.label) }
-                            )
-                        }
-                    }
-                }
-
-                Text("Precision Utility Toolkit (Non-AR)", color = RulerCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                UtilityTool.entries.forEach { util ->
-                    Surface(
-                        onClick = {
-                            showToolSheet = false
-                            onOpenUtilityTool(util)
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        color = RulerSlateSurface,
-                        border = BorderStroke(1.dp, RulerGlassBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Icon(Icons.Default.ViewInAr, contentDescription = null, tint = RulerCyan)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(util.label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(util.subtitle, color = RulerTextSecondary, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-        }
-    }
-
-    // Active Project Selector Sheet
-    if (showProjectSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showProjectSheet = false },
-            containerColor = RulerObsidian
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Active Project Folder", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                uiState.projects.forEach { proj ->
-                    val isCurrent = proj.id == uiState.activeProjectId
-                    Surface(
-                        onClick = {
-                            viewModel.selectProject(proj.id)
-                            showProjectSheet = false
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isCurrent) RulerOrange.copy(alpha = 0.22f) else RulerSlateSurface,
-                        border = BorderStroke(1.dp, if (isCurrent) RulerOrange else RulerGlassBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Text(proj.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("${proj.sceneCount} scenes", color = RulerTextSecondary, fontSize = 12.sp)
-                        }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = newProjectName,
-                        onValueChange = { newProjectName = it },
-                        placeholder = { Text("New project folder name...") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            if (newProjectName.isNotBlank()) {
-                                viewModel.createQuickProject(newProjectName)
-                                newProjectName = ""
-                                showProjectSheet = false
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = RulerOrange)
-                    ) {
-                        Text("Create")
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-
-    // Save Scene Dialog
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
@@ -903,7 +689,7 @@ fun ArStudioScreen(
                     OutlinedTextField(
                         value = saveNotes,
                         onValueChange = { saveNotes = it },
-                        label = { Text("Project Notes (optional)") },
+                        label = { Text("Notes (optional)") },
                         maxLines = 3
                     )
                 }
@@ -932,60 +718,21 @@ fun ArStudioScreen(
         )
     }
 
-    // Rename Individual Scene Item Dialog
-    if (renamingItem != null) {
-        AlertDialog(
-            onDismissRequest = { renamingItem = null },
-            containerColor = RulerGlassSurface,
-            title = { Text("Rename Measurement", color = Color.White) },
-            text = {
-                OutlinedTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    label = { Text("Custom Label (e.g., North Wall)") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        renamingItem?.let { viewModel.renameSceneItem(it.id, renameText) }
-                        renamingItem = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RulerOrange)
-                ) {
-                    Text("Update")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { renamingItem = null }) {
-                    Text("Cancel", color = RulerTextSecondary)
-                }
-            }
-        )
-    }
-
-    // AR Session Error Modal (offers immediate jump to Non-AR Toolkit)
     if (uiState.arErrorMessage != null) {
         AlertDialog(
             onDismissRequest = viewModel::dismissArError,
             containerColor = RulerGlassSurface,
-            title = { Text("AR Session Unavailable", color = Color.White) },
+            title = { Text("Switching to Camera Auto-Scan", color = Color.White) },
             text = { Text(uiState.arErrorMessage ?: "", color = RulerTextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
                         viewModel.dismissArError()
-                        onOpenUtilityTool(UtilityTool.PHOTO_RULER)
+                        onOpenUtilityTool(UtilityTool.AUTO_CAMERA_OBJECT)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RulerOrange)
                 ) {
-                    Text("Open Utility Toolkit")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissArError) {
-                    Text("Dismiss", color = RulerTextSecondary)
+                    Text("Open Auto Object Camera")
                 }
             }
         )
@@ -993,25 +740,155 @@ fun ArStudioScreen(
 }
 
 @Composable
-private fun GlassIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun VisualToolGridOverlay(
+    activeTool: ArTool,
+    onSelectArTool: (ArTool) -> Unit,
+    onSelectUtilityTool: (UtilityTool) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xEE1A1829))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Select Measurement Mode", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                }
+            }
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(ArTool.entries) { tool ->
+                    val selected = tool == activeTool
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { onSelectArTool(tool) }
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) Color.White else RulerSummaryViolet.copy(alpha = 0.28f)
+                                )
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) RulerTapeYellow else Color.White.copy(alpha = 0.22f),
+                                    shape = CircleShape
+                                )
+                        ) {
+                            Icon(
+                                imageVector = iconForArTool(tool),
+                                contentDescription = tool.label,
+                                tint = if (selected) Color(0xFF111827) else RulerTapeYellow,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = tool.label,
+                            color = if (selected) RulerTapeYellow else Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                item(span = { GridItemSpan(3) }) {
+                    Text(
+                        text = "Companion & Non-AR Tools",
+                        color = RulerCyan,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                items(UtilityTool.entries) { util ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { onSelectUtilityTool(util) }
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(66.dp)
+                                .clip(CircleShape)
+                                .background(RulerSlateSurface)
+                                .border(1.dp, RulerCyan.copy(alpha = 0.45f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Category,
+                                contentDescription = util.label,
+                                tint = RulerCyan,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = util.label,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun iconForArTool(tool: ArTool): ImageVector = when (tool) {
+    ArTool.AUTO_OBJECT -> Icons.Default.AutoAwesome
+    ArTool.LINE -> Icons.Default.Straighten
+    ArTool.POLYLINE -> Icons.Default.Timeline
+    ArTool.POLYLINE_SMOOTH -> Icons.Default.Gesture
+    ArTool.RANGEFINDER -> Icons.Default.ShareLocation
+    ArTool.HEIGHT -> Icons.Default.Height
+    ArTool.ANGLE -> Icons.Default.Timeline
+    ArTool.RECTANGLE -> Icons.Default.CropSquare
+    ArTool.CIRCLE -> Icons.Default.PanoramaFishEye
+    ArTool.POLYGON_AREA -> Icons.Default.Hexagon
+    ArTool.POLY_SMOOTH -> Icons.Default.Gesture
+    ArTool.BOX_VOLUME -> Icons.Default.ViewInAr
+    ArTool.CYLINDER_VOLUME -> Icons.Default.PanoramaFishEye
+    ArTool.EXTRUDED_POLY_VOLUME -> Icons.Default.ViewInAr
+    ArTool.ROOM_PLAN -> Icons.Default.Architecture
+}
+
+@Composable
+private fun FloatingVioletCircleButton(
+    icon: ImageVector,
     contentDescription: String,
     tint: Color = Color.White,
     onClick: () -> Unit
 ) {
     Surface(
         shape = CircleShape,
-        color = RulerGlassSurface.copy(alpha = 0.90f),
-        border = BorderStroke(1.dp, RulerGlassBorder),
-        modifier = Modifier.size(42.dp)
+        color = Color(0x99312E81),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+        modifier = Modifier.size(40.dp)
     ) {
         IconButton(onClick = onClick) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(20.dp)
-            )
+            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(19.dp))
         }
     }
 }
@@ -1038,18 +915,18 @@ private fun CameraPermissionGate(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.padding(24.dp)
             ) {
-                Text("Camera Access Required for AR", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Camera Access for Point & Measure", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Grant camera permission to scan 3D surfaces, room floor plans, and volumes — or open the On-Screen 2D Ruler without camera access.",
+                    "Grant camera permission so Ruler AR can automatically detect objects, 3D volumes, and room walls without clicking — or open the On-Screen 2D Ruler.",
                     color = RulerTextSecondary,
                     fontSize = 14.sp
                 )
                 Button(
                     onClick = onGrantCamera,
-                    colors = ButtonDefaults.buttonColors(containerColor = RulerOrange),
+                    colors = ButtonDefaults.buttonColors(containerColor = RulerTapeYellow),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Grant Camera Permission")
+                    Text("Grant Camera Permission", color = Color(0xFF111827), fontWeight = FontWeight.Bold)
                 }
                 TextButton(onClick = onUseScreenRuler) {
                     Text("Use On-Screen 2D Ruler Instead", color = RulerCyan)

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ruler.ar.data.preferences.UserPreferencesRepository
 import com.ruler.ar.data.sensor.ImuLevelMonitor
+import com.ruler.ar.data.vision.ArObjectAutoScanner
 import com.ruler.ar.domain.model.LevelReading
 import com.ruler.ar.domain.model.SavedScene
 import com.ruler.ar.domain.model.SceneItem
@@ -22,7 +23,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 
 data class ToolkitUiState(
-    val activeTool: UtilityTool = UtilityTool.ON_SCREEN_RULER,
+    val activeTool: UtilityTool = UtilityTool.AUTO_CAMERA_OBJECT,
     val settings: UserSettings = UserSettings(),
     val activeProjectId: String? = null,
     val levelReading: LevelReading = LevelReading(),
@@ -34,7 +35,8 @@ data class ToolkitUiState(
 class ToolkitHubViewModel @Inject constructor(
     private val projectRepository: ProjectRepository,
     private val preferencesRepository: UserPreferencesRepository,
-    private val imuLevelMonitor: ImuLevelMonitor
+    private val imuLevelMonitor: ImuLevelMonitor,
+    val autoScanner: ArObjectAutoScanner
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ToolkitUiState())

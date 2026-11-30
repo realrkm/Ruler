@@ -37,6 +37,7 @@ class UserPreferencesRepository @Inject constructor(
         val ZOOM_LOUPE_ENABLED = booleanPreferencesKey("zoom_loupe_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val SHOW_RULER_TICKS = booleanPreferencesKey("show_ruler_ticks")
+        val AUTO_PIN_STEADY = booleanPreferencesKey("auto_pin_steady")
         val ACTIVE_PROJECT_ID = stringPreferencesKey("active_project_id")
     }
 
@@ -44,7 +45,7 @@ class UserPreferencesRepository @Inject constructor(
         UserSettings(
             lengthUnit = prefs[Keys.LENGTH_UNIT]
                 ?.let { runCatching { LengthUnit.valueOf(it) }.getOrNull() }
-                ?: LengthUnit.CM,
+                ?: LengthUnit.M,
             inchPrecision = prefs[Keys.INCH_PRECISION]
                 ?.let { runCatching { InchFractionPrecision.valueOf(it) }.getOrNull() }
                 ?: InchFractionPrecision.SIXTEENTH,
@@ -53,12 +54,13 @@ class UserPreferencesRepository @Inject constructor(
                 ?: VolumeUnit.CUBIC_METER,
             beamColor = prefs[Keys.BEAM_COLOR]
                 ?.let { runCatching { BeamColorPreset.valueOf(it) }.getOrNull() }
-                ?: BeamColorPreset.ORANGE,
+                ?: BeamColorPreset.YELLOW,
             screenDpiScaleFactor = prefs[Keys.SCREEN_DPI_SCALE] ?: 1.0f,
             cameraEyeHeightMeters = prefs[Keys.CAMERA_EYE_HEIGHT_M] ?: 1.50f,
             zoomLoupeEnabled = prefs[Keys.ZOOM_LOUPE_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
-            showRulerTicks = prefs[Keys.SHOW_RULER_TICKS] ?: true
+            showRulerTicks = prefs[Keys.SHOW_RULER_TICKS] ?: true,
+            autoPinSteadyHold = prefs[Keys.AUTO_PIN_STEADY] ?: false
         )
     }
 
@@ -122,6 +124,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setShowRulerTicks(enabled: Boolean) {
         context.rulerDataStore.edit { it[Keys.SHOW_RULER_TICKS] = enabled }
+    }
+
+    suspend fun setAutoPinSteadyHold(enabled: Boolean) {
+        context.rulerDataStore.edit { it[Keys.AUTO_PIN_STEADY] = enabled }
     }
 
     suspend fun setActiveProjectId(projectId: String) {
